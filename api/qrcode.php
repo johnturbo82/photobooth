@@ -27,6 +27,30 @@ if ($filename) {
     if ($config['qr']['append_filename']) {
         $url .= $filename;
     }
+    // Der Kiosk-Browser ruft die Seite über localhost auf: ein QR-Code dorthin
+    // hilft keinem Handy. Dann die Netzwerk-IP der Box einsetzen; ohne Netz gibt
+    // es keinen QR-Code (Ergebnisseite und Viewer zeigen ihn nur, wenn er lädt).
+    $requestHost = (string)($_SERVER['HTTP_HOST'] ?? '');
+    $hostname = (string)parse_url('http://' . $requestHost, PHP_URL_HOST);
+    if (in_array(trim($hostname, '[]'), ['localhost', '127.0.0.1', '::1'], true)) {
+        $lanIp = null;
+        if (function_exists('shell_exec')) {
+            foreach (['wlan0', 'eth0'] as $interface) {
+                $output = (string)shell_exec('ip -4 -o addr show dev ' . $interface . ' 2>/dev/null');
+                if (preg_match('/inet (\d+\.\d+\.\d+\.\d+)\//', $output, $match)) {
+                    $lanIp = $match[1];
+                    break;
+                }
+            }
+        }
+        if ($lanIp === null) {
+            http_response_code(503);
+            echo 'No network connection for QR code.';
+            exit();
+        }
+        $port = parse_url('http://' . $requestHost, PHP_URL_PORT);
+        $_SERVER['HTTP_HOST'] = $lanIp . ($port ? ':' . $port : '');
+    }
     $url = PathUtility::getPublicPath($url, true);
     try {
         $result = QrCodeUtility::create($url);

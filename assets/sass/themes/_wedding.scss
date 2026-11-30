@@ -365,6 +365,20 @@ html[data-ui-theme='wedding'] {
     border-top: 4px solid var(--wedding-gold);
     border-bottom: 4px solid var(--wedding-gold);
   }
+
+  // QR-Code zum Herunterladen: erscheint unten rechts von selbst (nur mit Netz),
+  // ein eigener QR-Button wäre auf dem Touchscreen nur verwirrend
+  .button.qrbtn {
+    display: none;
+  }
+
+  .stage-code.right--bottom {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    // über der Buttonleiste der Ergebnisseite
+    bottom: calc(clamp(1rem, 3.5vmin, 1.75rem) * 2 + clamp(1.25rem, 4.5vmin, 2.25rem) + clamp(0.6rem, 2vmin, 1.1rem) * 2 + 1rem);
+    width: clamp(8rem, 22vmin, 11rem);
+    padding: 0.5rem;
+  }
 }
 
 /**
@@ -499,6 +513,20 @@ html[data-ui-theme='wedding'] {
     .pswp__icn {
       right: auto;
     }
+  }
+
+  .pswp__button--qrcode {
+    display: none;
+  }
+
+  .pswp-qrcode.right--bottom {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    bottom: clamp(0.75rem, 2.5vmin, 1.5rem);
+    width: clamp(8rem, 22vmin, 11rem);
+    padding: 0.5rem;
+    border-radius: var(--wedding-radius, 10px);
+    border-top: 4px solid var(--wedding-gold, #be9847);
+    border-bottom: 4px solid var(--wedding-gold, #be9847);
   }
 
   .pswp__button--close {
