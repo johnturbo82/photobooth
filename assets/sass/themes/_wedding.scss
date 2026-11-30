@@ -382,9 +382,10 @@ html[data-ui-theme='wedding'] {
 
   .stage--start .button.takePic,
   .stage--result .button.newpic {
-    // dunkle Schrift auf Gold (Tannengrün des Hintergrunds)
-    --button-color: var(--wedding-bg, #0e2725);
+    // fast schwarze, fette Schrift auf Gold: dünne Cinzel ist dort sonst schwer lesbar
+    --button-color: #061312;
     --button-background: var(--wedding-gold, #be9847);
+    --button-font-weight: 700;
     --button-focus-background: color-mix(in srgb, var(--wedding-gold, #be9847), #000 15%);
 
     .button--icon {
