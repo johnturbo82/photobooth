@@ -129,6 +129,7 @@ class CameraControl:
                 self.camera = gp.Camera()
                 self.camera.init()
                 log.info("Connected to camera")
+                self.apply_preview_configuration()
                 break
             except gp.GPhoto2Error:
                 time.sleep(retry_timeout)
@@ -151,11 +152,62 @@ class CameraControl:
                 else:
                     raise ValueError("Invalid config value %s" % c)
 
+    def set_configs(self, entries: List[str]):
+        """
+        Set several CONFIGENTRY=CONFIGVALUE entries in one camera round trip
+
+        Unknown entries or values are logged and skipped, never fatal
+        """
+        if not entries:
+            return
+        try:
+            config = self.camera.get_config()
+        except gp.GPhoto2Error as e:
+            log.error("Could not read camera config: %s" % e)
+            return
+        changed = False
+        for entry in entries:
+            name, sep, value = entry.partition("=")
+            if not sep:
+                log.error("Invalid config value %s" % entry)
+                continue
+            OK, setting = gp.gp_widget_get_child_by_name(config, name)
+            if OK < gp.GP_OK:
+                log.error("The parameter %s is not supported" % name)
+                continue
+            try:
+                if str(setting.get_value()) != value:
+                    setting.set_value(value)
+                    changed = True
+            except gp.GPhoto2Error:
+                log.error("Invalid value for %s: %s" % (name, value))
+        if changed:
+            try:
+                self.camera.set_config(config)
+                log.info("Config set %s" % ", ".join(entries))
+            except gp.GPhoto2Error as e:
+                log.error("Could not set config %s: %s" % (entries, e))
+
+    def apply_preview_configuration(self):
+        """
+        Camera settings for the live view, e.g. a higher ISO so the preview
+        is not black when the exposure is set up for flash photography
+        """
+        self.set_configs(self.args.preview_config)
+
     def capture_image(self, path: str):
         """
         Capture an image and save it to `path`
         """
+        # switch from the bright live view settings to the photo settings
+        self.set_configs(self.args.capture_config)
+        try:
+            self._capture_image(path)
+        finally:
+            if self.socket is not None:
+                self.apply_preview_configuration()
 
+    def _capture_image(self, path: str):
         try:
             # be sure the output mode is not set to PC
             # otherwise the flash is not triggered
@@ -316,6 +368,8 @@ class CameraControl:
         file_output = []
         if self.chroma.get("active", False):
             filters, pre_input = self.get_chroma_ffmpeg_params()
+        elif self.args.preview_filter:
+            filters = ["-vf", self.args.preview_filter]
         if self.args.video_path is not None:
             temp_video_path = self.args.video_path + TEMP_VIDEO_FILE_APPENDIX
             if os.path.exists(self.args.video_path) or os.path.exists(temp_video_path):
@@ -595,6 +649,30 @@ def main():
             "CONFIGENTRY=CONFIGVALUE analog to gphoto2 cli."
             " Not tested for all config entries!"
         ),
+    )
+    parser.add_argument(
+        "--preview-config",
+        action="append",
+        dest="preview_config",
+        help=(
+            "CONFIGENTRY=CONFIGVALUE used while the live view runs (service only)."
+            " Restored after every capture."
+        ),
+    )
+    parser.add_argument(
+        "--capture-config",
+        action="append",
+        dest="capture_config",
+        help=(
+            "CONFIGENTRY=CONFIGVALUE set right before every capture (service only),"
+            " e.g. the flash exposure when --preview-config brightens the live view"
+        ),
+    )
+    parser.add_argument(
+        "--preview-filter",
+        type=str,
+        dest="preview_filter",
+        help='ffmpeg video filter for the live view, e.g. "eq=gamma=1.5"',
     )
     parser.add_argument(
         "-c",
