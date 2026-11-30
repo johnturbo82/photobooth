@@ -1,0 +1,19 @@
+# Lädt neue Fotos auf fotobox.schoettner.dev (scripts/fotobox-upload.py), installiert von deploy.sh
+[Unit]
+Description=Fotobox: Fotos auf den Server hochladen
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/fotobox-upload.env
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+EnvironmentFile=/etc/fotobox-upload.env
+StateDirectory=fotobox-upload
+ExecStart=/usr/bin/python3 -u /usr/local/bin/fotobox-upload
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
