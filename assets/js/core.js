@@ -601,7 +601,14 @@ const photoBooth = (function () {
             }
 
             await api.countdown.start(countdownTime);
-            await api.cheese.start();
+            if (api.photoStyle === PhotoStyle.VIDEO) {
+                await api.cheese.start();
+            } else {
+                // Auslösebefehl schon beim Erscheinen von "Cheese" an die Kamera schicken,
+                // nicht erst nach cheese_time: die Kamera braucht selbst noch 1-2 s.
+                // "Cheese" bleibt stehen, bis das Foto da ist (cheese.destroy in callTakePicApi).
+                api.cheese.start();
+            }
 
             if (config.preview.camTakesPic && !photoboothPreview.stream && !config.dev.demo_images) {
                 api.errorPic({
