@@ -64,3 +64,36 @@
 .kiosk-no-cursor * {
   cursor: none !important;
 }
+
+// Eingabesperre direkt nach dem Öffnen / nach jedem Schritt (kioskmenu.js, LOCK_MS)
+.kioskmenu--locked .kioskmenu__actions {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.kioskmenu__actions {
+  transition: opacity 0.2s ease;
+}
+
+// Gedrückt halten zum Bestätigen: Balken füllt den Knopf in --hold-ms
+.kioskmenu__button--hold {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.35);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+  }
+
+  &.is-holding::before {
+    transform: scaleX(1);
+    transition: transform var(--hold-ms, 2s) linear;
+  }
+}

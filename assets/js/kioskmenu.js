@@ -17,9 +17,31 @@
     const base = (document.querySelector('script[data-kioskmenu-base]') || {}).dataset || {};
     const basePath = base.kioskmenuBase || '/';
 
+    // Nach dem Öffnen und nach jedem Schritt im Menü kurz keine Taps annehmen, und im Menü
+    // nur Taps nach einer Pause (> MAX_GAP_MS) werten: sonst landen die Taps der Serie, die das
+    // Menü geöffnet hat, gleich auf einem Menüpunkt.
+    const LOCK_MS = 1000;
+    // Neustart/Herunterfahren erst nach so langem Gedrückthalten
+    const HOLD_MS = 2000;
+
     let taps = 0;
     let lastTap = 0;
     let overlay = null;
+    let lockedUntil = 0;
+    // Abstand dieses Taps zum vorherigen: Taps aus einer schnellen Serie zählen im Menü nicht
+    let gapBeforeTap = Infinity;
+
+    function lock() {
+        lockedUntil = Date.now() + LOCK_MS;
+        if (overlay) {
+            overlay.classList.add('kioskmenu--locked');
+            setTimeout(() => overlay && overlay.classList.remove('kioskmenu--locked'), LOCK_MS);
+        }
+    }
+
+    function isLocked() {
+        return Date.now() < lockedUntil || gapBeforeTap < MAX_GAP_MS;
+    }
 
     function button(label, icon, onClick, primary) {
         const btn = document.createElement('button');
@@ -29,10 +51,44 @@
             (icon ? '<span class="button--icon"><i class="fa ' + icon + '"></i></span>' : '') +
             '<span class="button--label"></span>';
         btn.querySelector('.button--label').textContent = label;
-        btn.addEventListener('click', (event) => {
+        if (onClick) {
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (isLocked()) {
+                    return;
+                }
+                onClick();
+            });
+        }
+
+        return btn;
+    }
+
+    // Knopf, der erst nach HOLD_MS Gedrückthalten auslöst (Fortschrittsbalken im Knopf);
+    // Loslassen oder Wegziehen bricht ab
+    function holdButton(label, icon, onDone) {
+        const btn = button(label, icon, null, true);
+        btn.classList.add('kioskmenu__button--hold');
+        btn.style.setProperty('--hold-ms', HOLD_MS + 'ms');
+        let timer = null;
+        const cancel = () => {
+            clearTimeout(timer);
+            timer = null;
+            btn.classList.remove('is-holding');
+        };
+        btn.addEventListener('pointerdown', (event) => {
             event.stopPropagation();
-            onClick();
+            if (isLocked() || btn.disabled) {
+                return;
+            }
+            btn.classList.add('is-holding');
+            timer = setTimeout(() => {
+                timer = null;
+                btn.classList.remove('is-holding');
+                onDone();
+            }, HOLD_MS);
         });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => btn.addEventListener(type, cancel));
 
         return btn;
     }
@@ -63,9 +119,10 @@
 
     function confirm(question, label, icon, onYes) {
         const actions = overlay.querySelector('.kioskmenu__actions');
-        setMessage(question);
+        setMessage(question + ' Zum Bestätigen 2 Sekunden gedrückt halten.');
         actions.innerHTML = '';
-        actions.append(button(label, icon, onYes, true), button('Abbrechen', null, close));
+        actions.append(holdButton(label, icon, onYes), button('Abbrechen', null, close));
+        lock();
     }
 
     // Bildformat der Kamera (api/camera.php → /var/lib/fotobox/capture.conf, gilt ab dem nächsten Foto)
@@ -76,6 +133,7 @@
         const show = (data) => {
             setMessage('Bildformat der Kamera (gilt ab dem nächsten Foto)');
             actions.innerHTML = '';
+            lock();
             Object.entries(data.formats).forEach(([value, label]) => {
                 const current = value === data.format;
                 actions.append(
@@ -146,17 +204,19 @@
         );
         overlay.addEventListener('pointerdown', (event) => event.stopPropagation());
         document.body.appendChild(overlay);
+        lock();
     }
 
     document.addEventListener(
         'pointerdown',
         () => {
+            const now = Date.now();
+            gapBeforeTap = now - lastTap;
+            lastTap = now;
             if (overlay) {
                 return;
             }
-            const now = Date.now();
-            taps = now - lastTap > MAX_GAP_MS ? 1 : taps + 1;
-            lastTap = now;
+            taps = gapBeforeTap > MAX_GAP_MS ? 1 : taps + 1;
             if (taps >= TAPS_NEEDED) {
                 taps = 0;
                 open();
