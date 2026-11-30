@@ -1,6 +1,6 @@
 /* globals photoboothTools */
 /**
- * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Neustart / Herunterfahren.
+ * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Bildformat / Neustart / Herunterfahren.
  * Wird nur eingebunden, wenn die Seite direkt am Gerät (localhost) läuft.
  */
 (function () {
@@ -68,6 +68,51 @@
         actions.append(button(label, icon, onYes, true), button('Abbrechen', null, close));
     }
 
+    // Bildformat der Kamera (api/camera.php → /var/lib/fotobox/capture.conf, gilt ab dem nächsten Foto)
+    function formatMenu() {
+        const actions = overlay.querySelector('.kioskmenu__actions');
+        setMessage('Bildformat wird geladen …');
+        actions.innerHTML = '';
+        const show = (data) => {
+            setMessage('Bildformat der Kamera (gilt ab dem nächsten Foto)');
+            actions.innerHTML = '';
+            Object.entries(data.formats).forEach(([value, label]) => {
+                const current = value === data.format;
+                actions.append(
+                    button(
+                        label,
+                        current ? 'fa-check' : null,
+                        () => {
+                            if (current) {
+                                close();
+                                return;
+                            }
+                            setMessage('Wird gespeichert …');
+                            photoboothTools
+                                .ajaxWithCsrf({
+                                    url: basePath + 'api/camera.php',
+                                    method: 'POST',
+                                    dataType: 'json',
+                                    data: { format: value }
+                                })
+                                .done(show)
+                                .fail(() => setMessage('Speichern fehlgeschlagen'));
+                        },
+                        current
+                    )
+                );
+            });
+            actions.append(button('Fertig', null, close));
+        };
+        photoboothTools
+            .ajaxWithCsrf({ url: basePath + 'api/camera.php', method: 'GET', dataType: 'json' })
+            .done(show)
+            .fail(() => {
+                setMessage('Bildformat nicht verfügbar');
+                actions.append(button('Schließen', null, close, true));
+            });
+    }
+
     function open() {
         if (overlay) {
             return;
@@ -82,6 +127,7 @@
             button('WLAN wechseln', 'fa-wifi', () => {
                 window.location.href = basePath + 'wifi/?manual=1';
             }),
+            button('Bildformat', 'fa-camera', formatMenu),
             button('Neustart', 'fa-rotate-right', () =>
                 confirm('Wirklich neu starten?', 'Ja, neu starten', 'fa-rotate-right', () =>
                     power('reboot', 'Fotobox startet neu …', 'Neustart fehlgeschlagen')

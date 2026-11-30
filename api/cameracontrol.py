@@ -188,6 +188,25 @@ class CameraControl:
             except gp.GPhoto2Error as e:
                 log.error("Could not set config %s: %s" % (entries, e))
 
+    def read_capture_config_file(self) -> List[str]:
+        """
+        CONFIGENTRY=CONFIGVALUE lines from --capture-config-file (e.g. the image
+        format chosen in the kiosk menu); read before every capture so changes
+        apply without restarting the service
+        """
+        path = self.args.capture_config_file
+        if not path:
+            return []
+        try:
+            with open(path, encoding="utf-8") as f:
+                return [
+                    line.strip()
+                    for line in f
+                    if "=" in line and not line.lstrip().startswith("#")
+                ]
+        except OSError:
+            return []
+
     def apply_preview_configuration(self):
         """
         Camera settings for the live view, e.g. a higher ISO so the preview
@@ -200,7 +219,7 @@ class CameraControl:
         Capture an image and save it to `path`
         """
         # switch from the bright live view settings to the photo settings
-        self.set_configs(self.args.capture_config)
+        self.set_configs((self.args.capture_config or []) + self.read_capture_config_file())
         try:
             self._capture_image(path)
         finally:
@@ -666,6 +685,15 @@ def main():
         help=(
             "CONFIGENTRY=CONFIGVALUE set right before every capture (service only),"
             " e.g. the flash exposure when --preview-config brightens the live view"
+        ),
+    )
+    parser.add_argument(
+        "--capture-config-file",
+        type=str,
+        dest="capture_config_file",
+        help=(
+            "file with CONFIGENTRY=CONFIGVALUE lines, read before every capture"
+            " (service only), e.g. imageformat=L"
         ),
     )
     parser.add_argument(
