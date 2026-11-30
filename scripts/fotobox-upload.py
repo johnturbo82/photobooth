@@ -42,11 +42,12 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
-def upload(path: Path) -> bool:
-    # curl statt urllib: streamt große Dateien und bringt Timeouts/Retries mit
+def upload(path: Path) -> bool | None:
+    """True = hochgeladen, False = später erneut versuchen, None = vom Server dauerhaft abgelehnt."""
+    # curl statt urllib: streamt große Dateien und bringt Timeouts mit
     result = subprocess.run(
         [
-            "curl", "-sS", "--fail-with-body", "--max-time", "120", "--connect-timeout", "10",
+            "curl", "-sS", "--max-time", "120", "--connect-timeout", "10", "-w", "\n%{http_code}",
             "-H", f"Authorization: Bearer {TOKEN}",
             "--form-string", f"id={photo_id(path.name)}",
             "--form-string", f"filename={path.name}",
@@ -56,10 +57,15 @@ def upload(path: Path) -> bool:
         capture_output=True,
         text=True,
     )
-    if result.returncode == 0:
+    body, _, status = result.stdout.rpartition("\n")
+    if result.returncode == 0 and status.startswith("2"):
         log(f"hochgeladen: {path.name} -> {URL}/p/{photo_id(path.name)}")
         return True
-    log(f"Upload fehlgeschlagen ({path.name}): {(result.stderr or result.stdout).strip()[:200]}")
+    if result.returncode == 0 and status in ("400", "413"):
+        # kaputtes oder zu großes Bild: erneut versuchen bringt nichts
+        log(f"vom Server abgelehnt ({status}), wird übersprungen: {path.name}: {body.strip()[:200]}")
+        return None
+    log(f"Upload fehlgeschlagen ({path.name}): HTTP {status or '-'} {(result.stderr or body).strip()[:200]}")
     return False
 
 
@@ -86,10 +92,16 @@ def main() -> int:
         for path in pending:
             if time.time() - failed_at.get(path.name, 0) < RETRY_AFTER:
                 continue
-            # Datei muss fertig geschrieben sein
-            if time.time() - path.stat().st_mtime < 1:
+            # Datei muss fertig geschrieben sein; leere Dateien (fehlgeschlagene Aufnahmen) nie
+            stat = path.stat()
+            if time.time() - stat.st_mtime < 1 or (stat.st_size == 0 and time.time() - stat.st_mtime < 60):
                 continue
-            if upload(path):
+            if stat.st_size == 0:
+                log(f"leere Datei, wird übersprungen: {path.name}")
+                ok = None
+            else:
+                ok = upload(path)
+            if ok is not False:
                 done.add(path.name)
                 failed_at.pop(path.name, None)
                 with STATE.open("a") as f:
