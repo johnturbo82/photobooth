@@ -1507,12 +1507,59 @@ const photoBooth = (function () {
         }
     };
 
+    // Galerie (auch von der Startseite geöffnet) nach timeToLive ohne Berührung schließen und zur
+    // Startseite zurück. Jede Berührung zählt, auch Scrollen/Wischen in der Großansicht; sonst würde
+    // jemand mitten beim Durchblättern rausgeworfen (der Klick-Timer der Ergebnisseite kennt kein Wischen).
+    const galleryIdleMs = timeToLive > 0 ? timeToLive : 10000;
+    let galleryIdleTimer = null;
+    let galleryLastActivity = 0;
+
+    const galleryIsOpen = () => gallery.hasClass('gallery--open');
+
+    const startGalleryIdleTimer = () => {
+        clearTimeout(galleryIdleTimer);
+        // eigenständige Galerie-Seite (gallery/) nie automatisch verlassen
+        if (typeof onStandaloneGalleryView !== 'undefined') {
+            return;
+        }
+        galleryIdleTimer = setTimeout(() => {
+            if (galleryIsOpen() && !api.takingPic) {
+                photoboothTools.console.logDev('Gallery idle: back to start page.');
+                photoboothTools.reloadPage();
+            }
+        }, galleryIdleMs);
+    };
+
+    const onGalleryActivity = () => {
+        if (!galleryIsOpen()) {
+            return;
+        }
+        const now = Date.now();
+        // touchmove/scroll feuern sehr oft: höchstens alle 500 ms neu starten
+        if (now - galleryLastActivity < 500) {
+            return;
+        }
+        galleryLastActivity = now;
+        startGalleryIdleTimer();
+        if (api.isTimeOutPending()) {
+            api.resetTimeOut();
+        }
+    };
+
+    ['pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown'].forEach((type) =>
+        document.addEventListener(type, onGalleryActivity, { capture: true, passive: true })
+    );
+    // scroll bubbelt nicht: im Capture an document abfangen (Galerie-Liste scrollt selbst)
+    document.addEventListener('scroll', onGalleryActivity, { capture: true, passive: true });
+
     api.openGallery = function () {
         if (config.gallery.scrollbar) {
             gallery.addClass('scrollbar');
         }
 
         gallery.addClass('gallery--open');
+        galleryLastActivity = Date.now();
+        startGalleryIdleTimer();
 
         setTimeout(() => {
             gallery.find('.gallery__inner').show();
@@ -1529,6 +1576,7 @@ const photoBooth = (function () {
 
         gallery.find('.gallery__inner').hide();
         gallery.removeClass('gallery--open');
+        clearTimeout(galleryIdleTimer);
 
         if (resultPage.is(':visible')) {
             rotaryController.focusSet(resultPage);
