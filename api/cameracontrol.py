@@ -113,6 +113,8 @@ class CameraControl:
         self.socket = None
         self.ffmpeg = None
         self.bsm_stopTime = None
+        # RAW file of the last capture, fetched after the JPEG was handed over
+        self.pending_raw = None
 
         self.connect_to_camera()
         self.apply_configuration()
@@ -244,6 +246,45 @@ class CameraControl:
             file_path.folder, file_jpg, gp.GP_FILE_TYPE_NORMAL
         )
         camera_file.save(path)
+        self.remember_raw(file_path, path)
+
+    def remember_raw(self, file_path, path: str):
+        """
+        RAW + JPEG: remember the camera's CR2 so download_pending_raw() can fetch it
+        into --raw-dir as <jpeg name>.CR2 once the JPEG is handed over (the guests
+        don't wait for the ~18 MB RAW transfer)
+        """
+        self.pending_raw = None
+        if not self.args.raw_dir:
+            return
+        name = str(file_path.name)
+        stem, _, ext = name.rpartition(".")
+        captured_raw = ext.upper() == "CR2"
+        configured_raw = any(
+            entry.startswith("imageformat=") and "RAW" in entry
+            for entry in (self.args.capture_config or []) + self.read_capture_config_file()
+        )
+        if not (captured_raw or configured_raw):
+            return
+        target = os.path.join(
+            self.args.raw_dir, os.path.splitext(os.path.basename(path))[0] + ".CR2"
+        )
+        self.pending_raw = (file_path.folder, stem + ".CR2", target)
+
+    def download_pending_raw(self):
+        if self.pending_raw is None:
+            return
+        folder, name, target = self.pending_raw
+        self.pending_raw = None
+        try:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            camera_file = self.camera.file_get(folder, name, gp.GP_FILE_TYPE_NORMAL)
+            tmp = target + ".part"
+            camera_file.save(tmp)
+            os.replace(tmp, target)
+            log.info("RAW saved to %s" % target)
+        except (gp.GPhoto2Error, OSError) as e:
+            log.error("RAW download failed (%s/%s): %s" % (folder, name, e))
 
     def print_config(self, name: str):
         """
@@ -353,6 +394,7 @@ class CameraControl:
                 if args.chroma_sensitivity is not None and args.chroma_sensitivity > 0:
                     self.chroma_key_image(args.imgpath)
                 self.socket.send_string("Image captured")
+                self.download_pending_raw()
                 if self.args.bsm:
                     self.disable_video()
             except gp.GPhoto2Error as e:
@@ -697,6 +739,12 @@ def main():
         ),
     )
     parser.add_argument(
+        "--raw-dir",
+        type=str,
+        dest="raw_dir",
+        help="RAW + JPEG: also fetch the camera's CR2 into this folder as <jpeg name>.CR2",
+    )
+    parser.add_argument(
         "--preview-filter",
         type=str,
         dest="preview_filter",
@@ -840,6 +888,7 @@ def main():
         if args.imgpath is not None:
             try:
                 cam.capture_image(args.imgpath)
+                cam.download_pending_raw()
                 if args.chroma_sensitivity is not None and args.chroma_sensitivity > 0:
                     cam.handle_chroma_params(args)
                     cam.chroma_key_image(args.imgpath)

@@ -1,6 +1,7 @@
 /* globals photoboothTools */
 /**
  * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Bildformat / Neustart / Herunterfahren.
+ * Laufen noch Uploads auf den Server (scripts/fotobox-upload.py), steht oben ihr ungefährer Fortschritt.
  * Wird nur eingebunden, wenn die Seite direkt am Gerät (localhost) läuft.
  */
 (function () {
@@ -95,9 +96,65 @@
 
     function close() {
         if (overlay) {
+            clearInterval(overlay.uploadTimer);
             overlay.remove();
             overlay = null;
         }
+    }
+
+    function formatMb(bytes) {
+        const mb = bytes / (1024 * 1024);
+
+        return (mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : Math.max(1, Math.round(mb)) + ' MB').replace('.', ',');
+    }
+
+    // Upload-Fortschritt (api/upload-status.php), nur sichtbar, solange noch etwas aussteht
+    function refreshUpload() {
+        if (!overlay) {
+            return;
+        }
+        const box = overlay.querySelector('.kioskmenu__upload');
+        photoboothTools
+            .ajaxWithCsrf({ url: basePath + 'api/upload-status.php', method: 'GET', dataType: 'json' })
+            .done((status) => {
+                if (!overlay || !status.available || !status.pending_files) {
+                    box.hidden = true;
+                    return;
+                }
+                const files = status.pending_files === 1 ? '1 Datei' : status.pending_files + ' Dateien';
+                const raw = status.pending_raw ? ', davon ' + status.pending_raw + ' RAW' : '';
+                let text;
+                if (status.stale) {
+                    text = 'Upload angehalten: ' + files + raw + ' ausstehend (' + formatMb(status.pending_bytes) + ')';
+                } else if (!status.online) {
+                    text =
+                        'Upload wartet auf Internet: ' +
+                        files +
+                        raw +
+                        ' ausstehend (' +
+                        formatMb(status.pending_bytes) +
+                        ')';
+                } else {
+                    text =
+                        'Upload läuft: noch ' +
+                        files +
+                        raw +
+                        ' (' +
+                        formatMb(status.pending_bytes) +
+                        '), ca. ' +
+                        Math.round(status.progress * 100) +
+                        ' %';
+                }
+                box.querySelector('.kioskmenu__upload-text').textContent = text;
+                box.querySelector('.kioskmenu__upload-bar span').style.width = Math.round(status.progress * 100) + '%';
+                box.classList.toggle('kioskmenu__upload--waiting', !!status.stale || !status.online);
+                box.hidden = false;
+            })
+            .fail(() => {
+                if (overlay) {
+                    box.hidden = true;
+                }
+            });
     }
 
     function setMessage(text) {
@@ -179,6 +236,8 @@
         overlay.className = 'kioskmenu';
         overlay.innerHTML =
             '<div class="kioskmenu__inner"><h2 class="kioskmenu__title">Fotobox</h2>' +
+            '<div class="kioskmenu__upload" hidden><p class="kioskmenu__upload-text"></p>' +
+            '<div class="kioskmenu__upload-bar"><span></span></div></div>' +
             '<p class="kioskmenu__message"></p><div class="kioskmenu__actions"></div></div>';
         const actions = overlay.querySelector('.kioskmenu__actions');
         actions.append(
@@ -205,6 +264,8 @@
         overlay.addEventListener('pointerdown', (event) => event.stopPropagation());
         document.body.appendChild(overlay);
         lock();
+        refreshUpload();
+        overlay.uploadTimer = setInterval(refreshUpload, 2000);
     }
 
     document.addEventListener(
