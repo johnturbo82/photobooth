@@ -382,6 +382,8 @@ html[data-ui-theme='wedding'] {
 
   .stage--start .button.takePic,
   .stage--result .button.newpic {
+    // dunkle Schrift auf Gold (Tannengrün des Hintergrunds)
+    --button-color: var(--wedding-bg, #0e2725);
     --button-background: var(--wedding-gold, #be9847);
     --button-focus-background: color-mix(in srgb, var(--wedding-gold, #be9847), #000 15%);
 
@@ -390,21 +392,21 @@ html[data-ui-theme='wedding'] {
     }
   }
 
-  // Startseite: große Touch-Buttons
+  // Startseite: sehr große Touch-Buttons
   .stage--start .button {
-    --button-font-size: clamp(1rem, 3.5vmin, 1.75rem);
-    --button-icon-size: clamp(1.25rem, 4.5vmin, 2.25rem);
-    --button-padding-y: clamp(1rem, 3.5vmin, 1.75rem);
-    --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
-    --button-gap: 0.9rem;
+    --button-font-size: clamp(1.4rem, 5.5vmin, 2.75rem);
+    --button-icon-size: clamp(1.75rem, 7vmin, 3.5rem);
+    --button-padding-y: clamp(1.4rem, 5.5vmin, 2.75rem);
+    --button-padding-x: clamp(2rem, 8vmin, 4.5rem);
+    --button-gap: 1.25rem;
   }
 
   .stage--start .buttonbar {
-    gap: clamp(0.75rem, 2.5vmin, 1.5rem);
+    gap: clamp(1rem, 3.5vmin, 2rem);
   }
 
   .stage--start .button.takePic {
-    --button-padding-x: clamp(2rem, 7vmin, 4.5rem);
+    --button-padding-x: clamp(2.75rem, 11vmin, 6.5rem);
   }
 
   // Ergebnisseite: gleich große Touch-Buttons wie auf der Startseite
