@@ -1,6 +1,7 @@
 /* globals photoboothTools */
 /**
- * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Bildformat / Neustart / Herunterfahren.
+ * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Bildformat / Fotos löschen (Passwort) /
+ * Neustart / Herunterfahren.
  * Laufen noch Uploads auf den Server (scripts/fotobox-upload.py), steht oben ihr ungefährer Fortschritt.
  * Wird nur eingebunden, wenn die Seite direkt am Gerät (localhost) läuft.
  */
@@ -228,6 +229,152 @@
             });
     }
 
+    // Alle Fotos auf Fotobox und Speicherkarte löschen (api/wipe.php): Passwort, Übersicht, 2 s halten
+    function wipeRequest(password, action, timeout) {
+        return photoboothTools.ajaxWithCsrf({
+            url: basePath + 'api/wipe.php',
+            method: 'POST',
+            dataType: 'json',
+            timeout: timeout || 20000,
+            data: { action: action, password: password }
+        });
+    }
+
+    function wipeError(xhr, fallback) {
+        return (xhr && xhr.responseJSON && xhr.responseJSON.error) || fallback;
+    }
+
+    function wipeMenu() {
+        const actions = overlay.querySelector('.kioskmenu__actions');
+        let password = '';
+        setMessage('Passwort eingeben');
+        actions.innerHTML = '';
+
+        const display = document.createElement('div');
+        display.className = 'kioskmenu__password';
+        const keyboard = document.createElement('div');
+        keyboard.className = 'kioskmenu__keyboard';
+        const update = () => {
+            display.textContent = password ? '•'.repeat(password.length) : '\u00a0';
+        };
+        // Tasten zählen auch schnell hintereinander, nur nicht direkt nach dem Öffnen
+        const key = (label, onPress, extraClass) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'kioskmenu__key' + (extraClass ? ' ' + extraClass : '');
+            btn.textContent = label;
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                if (Date.now() >= lockedUntil) {
+                    onPress();
+                }
+            });
+            return btn;
+        };
+        ['1234567890', 'qwertzuiop', 'asdfghjkl', 'yxcvbnm'].forEach((row) => {
+            const rowEl = document.createElement('div');
+            rowEl.className = 'kioskmenu__keyrow';
+            [...row].forEach((ch) =>
+                rowEl.append(
+                    key(ch, () => {
+                        password += ch;
+                        update();
+                    })
+                )
+            );
+            if (row === 'yxcvbnm') {
+                rowEl.append(
+                    key(
+                        '←',
+                        () => {
+                            password = password.slice(0, -1);
+                            update();
+                        },
+                        'kioskmenu__key--wide'
+                    )
+                );
+            }
+            keyboard.append(rowEl);
+        });
+        const controls = document.createElement('div');
+        controls.className = 'kioskmenu__actions';
+        controls.append(
+            button(
+                'Weiter',
+                'fa-check',
+                () => {
+                    if (!password) {
+                        return;
+                    }
+                    setMessage('Wird geprüft …');
+                    wipeRequest(password, 'check')
+                        .done((state) => wipeOverview(password, state))
+                        .fail((xhr) => {
+                            password = '';
+                            update();
+                            setMessage(wipeError(xhr, 'Prüfen fehlgeschlagen'));
+                        });
+                },
+                true
+            ),
+            button('Abbrechen', null, close)
+        );
+        update();
+        actions.append(display, keyboard, controls);
+        lock();
+    }
+
+    function wipeOverview(password, state) {
+        const actions = overlay.querySelector('.kioskmenu__actions');
+        actions.innerHTML = '';
+        const what =
+            'Auf der Fotobox: ' +
+            state.photos +
+            (state.photos === 1 ? ' Foto' : ' Fotos') +
+            (state.raws ? ', ' + state.raws + ' RAW' : '') +
+            '.';
+        if (state.blocked) {
+            setMessage(what + ' ' + state.blocked);
+            actions.append(button('Schließen', null, close, true));
+            lock();
+            return;
+        }
+        setMessage(
+            what +
+                ' Alles auf der Fotobox und auf der Speicherkarte der Kamera wird gelöscht. Zum Löschen 2 Sekunden gedrückt halten.'
+        );
+        actions.append(
+            holdButton('Alles löschen', 'fa-trash', () => {
+                actions.innerHTML = '';
+                setMessage('Wird gelöscht … die Speicherkarte wird geleert, bitte warten.');
+                wipeRequest(password, 'wipe', 180000)
+                    .done((data) => {
+                        const r = data.result;
+                        let text =
+                            'Gelöscht: ' +
+                            r.images +
+                            (r.images === 1 ? ' Foto' : ' Fotos') +
+                            (r.raws ? ', ' + r.raws + ' RAW' : '') +
+                            (r.card_before >= 0 ? ', ' + r.card_before + ' Dateien auf der Speicherkarte' : '') +
+                            '.';
+                        if (!r.card_ok) {
+                            text += ' Die Speicherkarte konnte nicht geleert werden – ist die Kamera an?';
+                        }
+                        setMessage(text);
+                        actions.append(button('Fertig', null, () => window.location.reload(), true));
+                        lock();
+                    })
+                    .fail((xhr) => {
+                        setMessage(wipeError(xhr, 'Löschen fehlgeschlagen'));
+                        actions.append(button('Schließen', null, close, true));
+                        lock();
+                    });
+            }),
+            button('Abbrechen', null, close)
+        );
+        lock();
+    }
+
     function open() {
         if (overlay) {
             return;
@@ -245,6 +392,7 @@
                 window.location.href = basePath + 'wifi/?manual=1';
             }),
             button('Bildformat', 'fa-camera', formatMenu),
+            button('Fotos löschen', 'fa-trash', wipeMenu),
             button('Neustart', 'fa-rotate-right', () =>
                 confirm('Wirklich neu starten?', 'Ja, neu starten', 'fa-rotate-right', () =>
                     power('reboot', 'Fotobox startet neu …', 'Neustart fehlgeschlagen')
