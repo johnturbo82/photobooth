@@ -456,6 +456,69 @@ html[data-ui-theme='wedding'] {
   }
 }
 
+/**
+ * Bild-Viewer (PhotoSwipe) aus der Galerie: Vollbild mit großem X; auf dem
+ * Touchscreen wird gewischt (PhotoSwipe blendet die Pfeile dort aus), nach unten
+ * wischen schließt. Mit der Maus erscheinen große Overlay-Pfeile.
+ */
+[data-ui-theme='wedding'] .pswp {
+  --wedding-pswp-arrow: clamp(4.5rem, 13vmin, 6.5rem);
+
+  .pswp__bg {
+    background: #000;
+  }
+
+  .pswp__button--arrow {
+    width: var(--wedding-pswp-arrow);
+    height: var(--wedding-pswp-arrow);
+    margin-top: calc(var(--wedding-pswp-arrow) / -2);
+    border-radius: 50%;
+    background: rgba(14, 39, 37, 0.55);
+    border: 1px solid rgba(190, 152, 71, 0.7);
+    opacity: 1;
+    color: #fff;
+
+    .pswp__icn {
+      top: 50%;
+      left: 50%;
+      width: 55%;
+      height: 55%;
+      margin: 0;
+      translate: -50% -50%;
+      fill: #fff;
+    }
+  }
+
+  .pswp__button--arrow--prev {
+    left: clamp(0.75rem, 2.5vmin, 1.5rem);
+  }
+
+  .pswp__button--arrow--next {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+
+    .pswp__icn {
+      right: auto;
+    }
+  }
+
+  .pswp__button--close {
+    top: clamp(0.75rem, 2.5vmin, 1.5rem);
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    width: var(--wedding-pswp-arrow);
+    height: var(--wedding-pswp-arrow);
+    font-size: calc(var(--wedding-pswp-arrow) * 0.45);
+    border-radius: 50%;
+    background: rgba(14, 39, 37, 0.55) !important;
+    border: 1px solid rgba(190, 152, 71, 0.7);
+    color: var(--wedding-gold-light, #d2b880);
+    opacity: 1;
+
+    > i {
+      z-index: auto;
+    }
+  }
+}
+
 @keyframes wedding-count {
   0% {
     opacity: 0;
