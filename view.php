@@ -48,6 +48,9 @@ $eventTitleLines = $config['event']['enabled']
 if ($eventTitleLines === []) {
     $eventTitleLines = [$viewerFallbackTitle];
 }
+// Hochzeits-Design wie auf der Fotobox (Tannengrün, Gold, Cinzel/Tangerine)
+$isWedding = ($config['ui']['style'] ?? '') === 'wedding';
+$fontBase = PathUtility::getPublicPath('resources/fonts/wedding/');
 
 // Public event hosts may expose this viewer and api/download.php, but still 404
 // the usual Photobooth assets under /resources, /node_modules, /private and
@@ -60,7 +63,7 @@ if ($eventTitleLines === []) {
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="<?= htmlspecialchars($config['colors']['status_bar'] ?? '#000000') ?>">
+    <meta name="theme-color" content="<?= $isWedding ? "#0e2725" : htmlspecialchars($config['colors']['status_bar'] ?? '#000000') ?>">
     <title><?= htmlspecialchars($pageTitle) ?></title>
     <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="%23<?= ltrim(htmlspecialchars($config['colors']['primary'] ?? '222222'), '#') ?>"/><circle cx="32" cy="32" r="14" fill="white"/><circle cx="32" cy="32" r="6" fill="%23<?= ltrim(htmlspecialchars($config['colors']['secondary'] ?? '555555'), '#') ?>"/></svg>'>
     <style>
@@ -179,12 +182,125 @@ if ($eventTitleLines === []) {
             }
         }
     </style>
+<?php if ($isWedding): ?>
+    <style>
+        @font-face {
+            font-display: swap;
+            font-family: 'Cinzel';
+            font-weight: 400 900;
+            src: url('<?= htmlspecialchars($fontBase) ?>Cinzel.ttf') format('truetype');
+        }
+        @font-face {
+            font-display: swap;
+            font-family: 'Tangerine';
+            font-weight: 400;
+            src: url('<?= htmlspecialchars($fontBase) ?>Tangerine-Regular.ttf') format('truetype');
+        }
+        @font-face {
+            font-display: swap;
+            font-family: 'EB Garamond';
+            font-weight: 400 800;
+            src: url('<?= htmlspecialchars($fontBase) ?>EBGaramond.ttf') format('truetype');
+        }
+
+        :root {
+            --wedding-bg: #0e2725;
+            --wedding-gold: #be9847;
+            --wedding-gold-light: #d2b880;
+        }
+
+        html {
+            background: var(--wedding-bg);
+        }
+
+        body {
+            font-family: 'EB Garamond', Georgia, serif;
+            color: #fff;
+            background: var(--wedding-bg);
+            padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+            grid-template-columns: minmax(0, 1fr);
+            justify-items: center;
+        }
+
+        .viewer__inner {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            padding: 8px 0;
+            gap: 20px;
+        }
+
+        .viewer__title {
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0 0.4em;
+            color: #fff;
+            font-family: 'Tangerine', 'Snell Roundhand', cursive;
+            font-style: normal;
+            font-weight: 400;
+            font-size: clamp(56px, 16vw, 96px);
+            line-height: 1;
+        }
+
+        .viewer__heart {
+            color: var(--wedding-gold);
+            font-family: Georgia, serif;
+            font-size: 0.35em;
+        }
+
+        .viewer__accent {
+            width: min(18rem, 50%);
+            height: 0;
+            margin: -6px auto 0;
+            border-top: 2px solid var(--wedding-gold);
+            border-radius: 0;
+            background: none;
+        }
+
+        .viewer__media {
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 12px;
+            background: transparent;
+        }
+
+        .viewer__media img,
+        .viewer__media video {
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .viewer__download {
+            min-height: 60px;
+            padding: 0 32px;
+            border-radius: 10px;
+            border: 1px solid #a8833a;
+            font-family: 'Cinzel', Georgia, serif;
+            font-weight: 600;
+            font-size: 18px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--wedding-bg);
+            background: linear-gradient(160deg, #e6d3a3 0%, #d2b880 45%, #be9847 100%);
+            box-shadow:
+                inset 0 0 0 4px rgba(255, 255, 255, 0.22),
+                inset 0 0 0 5px rgba(168, 131, 58, 0.8),
+                0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+    </style>
+<?php endif; ?>
 </head>
 <body>
     <main class="viewer">
         <div class="viewer__inner">
             <header class="viewer__title">
-                <?php foreach ($eventTitleLines as $line): ?>
+                <?php foreach ($eventTitleLines as $i => $line): ?>
+                    <?php if ($isWedding && $i > 0): ?>
+                        <span class="viewer__heart" aria-hidden="true">&#9829;</span>
+                    <?php endif; ?>
                     <span><?= htmlspecialchars($line) ?></span>
                 <?php endforeach; ?>
             </header>
