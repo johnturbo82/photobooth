@@ -269,33 +269,47 @@ html[data-ui-theme='wedding'] {
   /**
    * Galerie
    */
+  // Für das 8"-Display: schmale Kopfzeile, großer Zurück-Button,
+  // drei große Bilder pro Reihe mit runden Ecken, ohne Rahmen und Datum
   .gallery {
     font-family: var(--font-family);
 
     &-header {
-      border-bottom: 2px solid var(--wedding-gold);
+      padding: clamp(0.5rem, 1.5vmin, 1rem) clamp(1rem, 2.5vmin, 2rem);
+      border-bottom: 1px solid rgba(190, 152, 71, 0.5);
     }
 
     &-title h1 {
       font-family: 'Tangerine', serif;
-      font-size: clamp(2.5rem, 7vmin, 4rem);
+      font-size: clamp(2.75rem, 9vmin, 5rem);
       font-weight: 400;
       line-height: 1;
+    }
+
+    .gallery-body,
+    &.gallery--open .gallery-body {
+      padding: clamp(0.75rem, 2vmin, 1.25rem);
     }
   }
 
   .gallery-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.75rem, 2vmin, 1.25rem);
+
     a {
-      border-top: 3px solid var(--wedding-gold);
-      border-bottom: 3px solid var(--wedding-gold);
-      box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
+      border-radius: 1rem;
+      background: transparent;
+      box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.4);
+    }
+
+    img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
     }
 
     figcaption {
-      font-family: 'Cinzel', serif;
-      font-size: 0.8rem;
-      letter-spacing: 0.1em;
-      color: var(--wedding-gold-light);
+      display: none;
     }
   }
 
@@ -382,11 +396,18 @@ html[data-ui-theme='wedding'] {
 
   .stage--start .button.takePic,
   .stage--result .button.newpic {
-    // fast schwarze, fette Schrift auf Gold: dünne Cinzel ist dort sonst schwer lesbar
-    --button-color: #061312;
-    --button-background: var(--wedding-gold, #be9847);
-    --button-font-weight: 700;
-    --button-focus-background: color-mix(in srgb, var(--wedding-gold, #be9847), #000 15%);
+    // Champagner-Gold-Verlauf: heller als das reine Gold, damit die halbfette
+    // Cinzel im Tannengrün gut lesbar bleibt; feine Innenlinie wie eine Prägung
+    --button-color: var(--wedding-bg, #0e2725);
+    --button-background: linear-gradient(160deg, #e6d3a3 0%, #d2b880 45%, #be9847 100%);
+    --button-focus-background: linear-gradient(160deg, #d9c38e 0%, #be9847 100%);
+    --button-font-weight: 600;
+    --button-border-color: #a8833a;
+    letter-spacing: 0.18em;
+    box-shadow:
+      inset 0 0 0 5px rgba(255, 255, 255, 0.22),
+      inset 0 0 0 6px rgba(168, 131, 58, 0.8),
+      0 0.5rem 1.5rem rgba(0, 0, 0, 0.35);
 
     .button--icon {
       color: inherit;
@@ -418,6 +439,15 @@ html[data-ui-theme='wedding'] {
     --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
     --button-gap: 0.9rem;
     flex-shrink: 0;
+  }
+
+  // Galerie: großer Zurück-Button
+  .gallery-actions .button {
+    --button-font-size: clamp(1.1rem, 4vmin, 2rem);
+    --button-icon-size: clamp(1.4rem, 5vmin, 2.5rem);
+    --button-padding-y: clamp(0.9rem, 3vmin, 1.5rem);
+    --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
+    --button-gap: 0.9rem;
   }
 
   .stage--result .buttonbar--bottom {
