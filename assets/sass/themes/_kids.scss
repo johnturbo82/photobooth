@@ -1,0 +1,652 @@
+/**
+ * Kids Theme (Kindergeburtstag)
+ *
+ * Gleicher Aufbau wie das Wedding Theme, aber verspielt: Partyblau mit Konfetti-Punkten,
+ * Fredoka (rund, fett) für alles, dicke Pillen-Buttons, sonnengelber Foto-Button und ein
+ * bunter, hüpfender Countdown. Konfetti ist reines CSS ohne Animation (schont den Pi).
+ */
+@font-face {
+  font-display: swap;
+  font-family: 'Fredoka';
+  font-weight: 300 700;
+  font-stretch: 75% 125%;
+  src: url('../fonts/kids/Fredoka.ttf') format('truetype');
+}
+
+// Farb-Variablen der Admin-Konfiguration überschreiben (wie beim Wedding Theme)
+html[data-ui-theme='kids'] {
+  --primary-color: #ffd23f;
+  --primary-light-color: #1b2a6b;
+  --secondary-color: #1b2a6b;
+  --highlight-color: #ff5d8f;
+  --secondary-font-color: #fff;
+  --button-font-color: #fff;
+  --font-color: #fff;
+  --cheese-color: #fff;
+  --panel-color: #1b2a6b;
+  --border-color: #ffd23f;
+  --box-color: #1b2a6b;
+  --gallery-button-color: #ffd23f;
+  --background-countdown-color: #1b2a6b;
+  --start-text-color: #fff;
+  --event-text-color: #ffd23f;
+  --countdown-font-color: #fff;
+  --buzzer-message-font-color: #fff;
+  --screensaver-text-color: #fff;
+  --font-family-event-text: 'Fredoka';
+  --font-family-start-text: 'Fredoka';
+
+  --gallery-background: #1b2a6b;
+  --gallery-color: #fff;
+  --gallery-bar-background: #1b2a6b;
+  --gallery-bar-color: #fff;
+  --gallery-card-color: #fff;
+  --gallery-card-background: #24358a;
+  --gallery-card-border-radius: 18px;
+  --gallery-card-focus-background: #2d40a0;
+  --gallery-card-focus-color: #fff;
+  --gallery-title-color: #fff;
+
+  --modal-backdrop: rgba(12, 18, 52, 0.85);
+  --modal-color: #fff;
+  --modal-background: #1b2a6b;
+  --modal-button-border-radius: 999px;
+  --dialog-color: #fff;
+  --dialog-background: #1b2a6b;
+  --dialog-button-border-radius: 999px;
+  --overlay-background: rgba(12, 18, 52, 0.85);
+
+  --sidenav-background: rgba(12, 18, 52, 0.92);
+  --sidenav-close-border-radius: 999px;
+  --sidenav-list-item-boder-radius: 999px;
+
+  --viewer-background: #1b2a6b;
+  --viewer-foreground: #fff;
+  --viewer-surface: #24358a;
+  --viewer-accent: #ffd23f;
+  --viewer-accent-foreground: #1b2a6b;
+}
+
+[data-ui-theme='kids'] {
+  --kids-bg: #1b2a6b;
+  --kids-bg-translucent: rgba(27, 42, 107, 0.85);
+  --kids-yellow: #ffd23f;
+  --kids-pink: #ff5d8f;
+  --kids-turquoise: #2ec4b6;
+  --kids-orange: #ff9f1c;
+  --kids-purple: #b07cff;
+  --kids-text: #fff;
+  --kids-muted: rgba(255, 255, 255, 0.75);
+  --kids-radius: 22px;
+
+  --font-family: 'Fredoka', 'Dosis', sans-serif;
+  --font-family-event-text: 'Fredoka';
+  --font-family-start-text: 'Fredoka';
+  --start-text-color: var(--kids-text);
+  --event-text-color: var(--kids-yellow);
+  --countdown-font-color: var(--kids-text);
+  --background-countdown-color: var(--kids-bg);
+
+  color: var(--kids-text);
+
+  &,
+  body {
+    background-color: var(--kids-bg);
+  }
+
+  // Konfetti: mehrere versetzte Punktraster in den Partyfarben
+  body {
+    font-family: var(--font-family);
+    background-image:
+      radial-gradient(circle, var(--kids-yellow) 0 5px, transparent 6px),
+      radial-gradient(circle, var(--kids-pink) 0 4px, transparent 5px),
+      radial-gradient(circle, var(--kids-turquoise) 0 5px, transparent 6px),
+      radial-gradient(circle, var(--kids-orange) 0 3px, transparent 4px),
+      radial-gradient(circle, var(--kids-purple) 0 4px, transparent 5px);
+    background-size:
+      190px 170px,
+      230px 210px,
+      270px 150px,
+      150px 250px,
+      310px 290px;
+    background-position:
+      20px 30px,
+      110px 90px,
+      60px 140px,
+      140px 10px,
+      200px 200px;
+  }
+
+  .stage-inner {
+    z-index: 2;
+    padding: clamp(1rem, 4vmin, 3rem);
+  }
+
+  .github-corner {
+    display: none;
+  }
+
+  .logo {
+    max-width: min(30vw, 20rem);
+    padding: clamp(0.6rem, 2vmin, 1.25rem);
+    border-radius: var(--kids-radius);
+    border: 5px solid var(--kids-yellow);
+    background: #fff;
+    rotate: -3deg;
+
+    img {
+      border-radius: 10px;
+    }
+  }
+
+  /**
+   * Startseite
+   */
+  .stage--start {
+    .stage-start__text {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .names {
+      max-width: 100%;
+    }
+
+    .names-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+
+      // Titel über dem Veranstaltungstext
+      h1.start-text {
+        order: -1;
+        margin: 0 0 0.5rem;
+      }
+    }
+
+    .event-text {
+      margin: 0;
+      font-weight: 700;
+      font-size: clamp(3.5rem, 15vmin, 9.5rem);
+      line-height: 1.05;
+      color: var(--kids-yellow);
+      text-shadow:
+        0.05em 0.05em 0 var(--kids-pink),
+        0.1em 0.1em 0 rgba(0, 0, 0, 0.25);
+      rotate: -2deg;
+
+      .fa {
+        font-size: 0.55em;
+        vertical-align: middle;
+        margin: 0 0.3em;
+        color: var(--kids-turquoise);
+        text-shadow: none;
+        animation: kids-wiggle 2.4s ease-in-out infinite;
+      }
+    }
+
+    .start-text {
+      margin: 0.75rem 0 0;
+      font-weight: 600;
+    }
+
+    h1.start-text {
+      font-size: clamp(1.4rem, 5.5vmin, 3rem);
+    }
+
+    h2.start-text {
+      font-size: clamp(1.1rem, 4vmin, 2rem);
+      color: var(--kids-muted);
+    }
+
+    // Deko-Linien als bunte Wimpelkette: abwechselnd farbige Dreiecke an einer Schnur
+    .names--decoration {
+      &::before,
+      &::after {
+        --pennant-a: var(--kids-pink);
+        --pennant-b: var(--kids-yellow);
+        content: '';
+        display: block;
+        width: min(22rem, 60%);
+        height: 1.1rem;
+        margin: 1.25rem auto;
+        border-top: 2px solid rgba(255, 255, 255, 0.6);
+        background:
+          conic-gradient(from -45deg at 50% 100%, var(--pennant-a) 90deg, transparent 0) 0 0 / 4.4rem 100% repeat-x,
+          conic-gradient(from -45deg at 50% 100%, var(--pennant-b) 90deg, transparent 0) 2.2rem 0 / 4.4rem 100%
+            repeat-x;
+      }
+
+      &::after {
+        --pennant-a: var(--kids-turquoise);
+        --pennant-b: var(--kids-orange);
+      }
+    }
+
+    .stage-start__actions {
+      margin-bottom: clamp(0rem, 2vmin, 1.5rem);
+    }
+
+    #collageDiv {
+      border-radius: var(--kids-radius);
+      border: 3px solid var(--kids-yellow);
+      background: var(--kids-bg-translucent);
+    }
+  }
+
+  /**
+   * Countdown: dicke Zahl im bunten Kreis, Farbe wechselt mit jeder Zahl
+   */
+  .countdown {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    pointer-events: none;
+
+    &-number {
+      display: grid;
+      place-items: center;
+      width: min(50vmin, 26rem);
+      aspect-ratio: 1;
+      font-size: min(30vmin, 16rem);
+      line-height: 1;
+      color: #fff;
+      border: 10px solid var(--kids-yellow);
+      border-radius: 50%;
+      background: rgba(255, 93, 143, 0.55);
+      text-shadow: 0 0.3rem 0 rgba(0, 0, 0, 0.25);
+      animation: kids-pop 1s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+
+      // jede Zahl eine andere Farbe (data-number setzt core.js)
+      &[data-number='1'],
+      &[data-number='5'],
+      &[data-number='9'] {
+        border-color: var(--kids-yellow);
+        background-color: rgba(255, 93, 143, 0.6);
+      }
+
+      &[data-number='2'],
+      &[data-number='6'],
+      &[data-number='10'] {
+        border-color: var(--kids-turquoise);
+        background-color: rgba(255, 159, 28, 0.6);
+      }
+
+      &[data-number='3'],
+      &[data-number='7'] {
+        border-color: var(--kids-pink);
+        background-color: rgba(46, 196, 182, 0.6);
+      }
+
+      &[data-number='4'],
+      &[data-number='8'] {
+        border-color: var(--kids-orange);
+        background-color: rgba(176, 124, 255, 0.6);
+      }
+    }
+  }
+
+  /**
+   * Cheese ("Lächeln!")
+   */
+  .cheese {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(3.5rem, 16vmin, 10rem);
+    color: var(--kids-yellow);
+    text-shadow:
+      0.05em 0.05em 0 var(--kids-pink),
+      0 0.25rem 2rem rgba(0, 0, 0, 0.4);
+
+    .cheese-label {
+      display: inline-block;
+      line-height: 1.1;
+      animation: kids-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+  }
+
+  /**
+   * Galerie
+   */
+  .gallery {
+    font-family: var(--font-family);
+
+    &-header {
+      padding: clamp(0.5rem, 1.5vmin, 1rem) clamp(1rem, 2.5vmin, 2rem);
+      border-bottom: 4px dashed rgba(255, 210, 63, 0.6);
+    }
+
+    &-title h1 {
+      font-size: clamp(2rem, 7vmin, 3.75rem);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--kids-yellow);
+    }
+
+    .gallery-body,
+    &.gallery--open .gallery-body {
+      padding: clamp(0.75rem, 2vmin, 1.25rem);
+    }
+  }
+
+  .gallery-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.75rem, 2vmin, 1.25rem);
+
+    a {
+      border-radius: var(--kids-radius);
+      border: 5px solid #fff;
+      background: #fff;
+      box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.35);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 270px;
+    }
+
+    // leicht schief wie eingeklebte Polaroids
+    li:nth-child(3n + 1) a {
+      rotate: -1.5deg;
+    }
+
+    li:nth-child(3n + 2) a {
+      rotate: 1deg;
+    }
+
+    li:nth-child(3n) a {
+      rotate: -0.5deg;
+    }
+
+    img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      border-radius: calc(var(--kids-radius) - 6px);
+    }
+
+    figcaption {
+      display: none;
+    }
+  }
+
+  /**
+   * Dialoge, Modals, Menüs
+   */
+  .modal,
+  .dialog,
+  .sidenav {
+    font-family: var(--font-family);
+
+    h1,
+    h2,
+    h3 {
+      font-weight: 700;
+      color: var(--kids-yellow);
+    }
+  }
+
+  .modal-inner,
+  .dialog {
+    border: 4px solid var(--kids-yellow);
+    border-radius: var(--kids-radius);
+  }
+
+  /**
+   * Lade-/Aufnahmeseite
+   */
+  .stage--loader .stage-message {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: clamp(1.5rem, 6vmin, 3.25rem);
+  }
+
+  /**
+   * Ergebnisseite
+   */
+  .stage--result .buttonbar--bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: clamp(0.4rem, 1.5vmin, 0.75rem);
+    padding: clamp(0.6rem, 2vmin, 1.1rem) clamp(0.75rem, 3vmin, 2rem);
+    background: var(--kids-bg-translucent);
+    border-top: 5px solid var(--kids-yellow);
+  }
+
+  .stage-code {
+    border-radius: var(--kids-radius);
+    border: 5px solid var(--kids-yellow);
+  }
+
+  // QR-Code erscheint von selbst, ein eigener Button wäre nur verwirrend
+  .button.qrbtn {
+    display: none;
+  }
+
+  .stage-code.right--bottom {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    bottom: calc(clamp(1rem, 3.5vmin, 1.75rem) * 2 + clamp(1.25rem, 4.5vmin, 2.25rem) + clamp(0.6rem, 2vmin, 1.1rem) * 2 + 1rem);
+    width: clamp(8rem, 22vmin, 11rem);
+    padding: 0.5rem;
+  }
+}
+
+/**
+ * Kids Buttons: dicke Pillen, Foto-Button sonnengelb, die anderen bunt umrandet
+ */
+[data-ui-button='kids'] {
+  --button-color: var(--kids-text, #fff);
+  --button-background: rgba(255, 255, 255, 0.08);
+  --button-focus-background: rgba(255, 255, 255, 0.2);
+  --button-border-width: 4px;
+  --button-border-color: var(--kids-turquoise, #2ec4b6);
+  --button-border-radius: 999px;
+  --button-font-size: clamp(0.85rem, 2.4vmin, 1.2rem);
+  --button-icon-size: clamp(1rem, 2.8vmin, 1.4rem);
+  --button-padding-y: clamp(0.65rem, 2vmin, 1.1rem);
+  --button-padding-x: clamp(1.1rem, 3.5vmin, 2.1rem);
+  --button-gap: 0.65rem;
+
+  .button {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    transition:
+      transform 0.15s ease,
+      background 0.2s ease;
+    box-shadow: 0 0.35rem 0 rgba(0, 0, 0, 0.25);
+
+    &:active {
+      transform: translateY(0.2rem) scale(0.97);
+      box-shadow: 0 0.15rem 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .button--icon {
+      color: var(--kids-yellow, #ffd23f);
+    }
+  }
+
+  .button.gallerybtn {
+    --button-border-color: var(--kids-pink, #ff5d8f);
+  }
+
+  .stage--start .button.takePic,
+  .stage--result .button.newpic {
+    --button-color: var(--kids-bg, #1b2a6b);
+    --button-background: var(--kids-yellow, #ffd23f);
+    --button-focus-background: #ffdf70;
+    --button-font-weight: 700;
+    --button-border-color: #fff;
+    box-shadow:
+      0 0.45rem 0 #c99a00,
+      0 0.75rem 1.5rem rgba(0, 0, 0, 0.35);
+
+    .button--icon {
+      color: inherit;
+    }
+  }
+
+  // Startseite: sehr große Touch-Buttons
+  .stage--start .button {
+    --button-font-size: clamp(1.5rem, 6vmin, 3rem);
+    --button-icon-size: clamp(1.75rem, 7vmin, 3.5rem);
+    --button-padding-y: clamp(1.3rem, 5vmin, 2.5rem);
+    --button-padding-x: clamp(2rem, 8vmin, 4.5rem);
+    --button-gap: 1.1rem;
+  }
+
+  .stage--start .buttonbar {
+    gap: clamp(1rem, 3.5vmin, 2rem);
+  }
+
+  .stage--start .button.takePic {
+    --button-padding-x: clamp(2.75rem, 11vmin, 6.5rem);
+  }
+
+  .stage--result .button {
+    --button-font-size: clamp(1.1rem, 3.8vmin, 1.9rem);
+    --button-icon-size: clamp(1.25rem, 4.5vmin, 2.25rem);
+    --button-padding-y: clamp(1rem, 3.5vmin, 1.75rem);
+    --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
+    --button-gap: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .gallery-actions .button {
+    --button-font-size: clamp(1.2rem, 4.2vmin, 2.1rem);
+    --button-icon-size: clamp(1.4rem, 5vmin, 2.5rem);
+    --button-padding-y: clamp(0.9rem, 3vmin, 1.5rem);
+    --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
+    --button-gap: 0.9rem;
+  }
+
+  .stage--result .buttonbar--bottom {
+    justify-content: center;
+    gap: clamp(0.75rem, 2.5vmin, 1.5rem);
+  }
+
+  // rundes X oben rechts zurück zur Startseite
+  .stage--result .button.result-close {
+    --result-close-size: clamp(3.5rem, 11vmin, 5rem);
+    position: fixed;
+    top: clamp(0.75rem, 2.5vmin, 1.5rem);
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    z-index: 5;
+    width: var(--result-close-size);
+    height: var(--result-close-size);
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--kids-pink, #ff5d8f);
+    border: 4px solid #fff;
+    color: #fff;
+    font-size: calc(var(--result-close-size) * 0.45);
+
+    .button--icon {
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .button--label {
+      display: none;
+    }
+  }
+}
+
+/**
+ * Bild-Viewer (PhotoSwipe): große runde, bunte Knöpfe
+ */
+[data-ui-theme='kids'] .pswp {
+  --kids-pswp-arrow: clamp(4.5rem, 13vmin, 6.5rem);
+
+  .pswp__bg {
+    background: #000;
+  }
+
+  .pswp__button--arrow {
+    width: var(--kids-pswp-arrow);
+    height: var(--kids-pswp-arrow);
+    margin-top: calc(var(--kids-pswp-arrow) / -2);
+    border-radius: 50%;
+    background: var(--kids-turquoise, #2ec4b6);
+    border: 4px solid #fff;
+    opacity: 1;
+    color: #fff;
+
+    .pswp__icn {
+      top: 50%;
+      left: 50%;
+      width: 55%;
+      height: 55%;
+      margin: 0;
+      translate: -50% -50%;
+      fill: #fff;
+    }
+  }
+
+  .pswp__button--arrow--prev {
+    left: clamp(0.75rem, 2.5vmin, 1.5rem);
+  }
+
+  .pswp__button--arrow--next {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+
+    .pswp__icn {
+      right: auto;
+    }
+  }
+
+  .pswp__button--qrcode {
+    display: none;
+  }
+
+  .pswp-qrcode.right--bottom {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    bottom: clamp(0.75rem, 2.5vmin, 1.5rem);
+    width: clamp(8rem, 22vmin, 11rem);
+    padding: 0.5rem;
+    border-radius: var(--kids-radius, 22px);
+    border: 5px solid var(--kids-yellow, #ffd23f);
+  }
+
+  .pswp__button--close {
+    top: clamp(0.75rem, 2.5vmin, 1.5rem);
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    width: var(--kids-pswp-arrow);
+    height: var(--kids-pswp-arrow);
+    font-size: calc(var(--kids-pswp-arrow) * 0.45);
+    border-radius: 50%;
+    background: var(--kids-pink, #ff5d8f) !important;
+    border: 4px solid #fff;
+    color: #fff;
+    opacity: 1;
+
+    > i {
+      z-index: auto;
+    }
+  }
+}
+
+@keyframes kids-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-12deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes kids-wiggle {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}

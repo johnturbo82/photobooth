@@ -271,6 +271,8 @@ const photoBooth = (function () {
                             const numberElement = document.createElement('div');
                             numberElement.classList.add('countdown-number');
                             numberElement.textContent = Number(remainingSeconds).toString();
+                            // für Themes, die jede Zahl anders darstellen (z. B. kids)
+                            numberElement.dataset.number = Number(remainingSeconds).toString();
                             api.countdown.element.appendChild(numberElement);
                         }
                         if (config.sound.enabled && config.sound.countdown_enabled) {
