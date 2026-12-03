@@ -2935,9 +2935,9 @@ return [
             'data-theme-field' => 'true',
             'placeholder' => $defaultConfig['ui']['style'],
             'options' => [
-                'wedding' => 'elegant (Hochzeit, Feier)',
-                'kids' => 'kids (Kindergeburtstag)',
-                'sports80' => '80er Sport',
+                'wedding' => 'Elegant',
+                'kids' => 'Kindergeburtstag',
+                'sports80' => '80er-Sport',
             ],
             'value' => $config['ui']['style'],
         ],
