@@ -416,6 +416,8 @@
         return $.getJSON(API, { action: 'status' }).then(
             (data) => {
                 routerMode = data.mode === 'router';
+                // schon online: der Knopf führt einfach zurück, ohne etwas zu ändern
+                el('wifi-skip-label').textContent = data.connected ? 'Zurück' : 'Ohne WLAN weiter';
 
                 return data;
             },

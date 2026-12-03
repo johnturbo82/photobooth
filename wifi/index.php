@@ -64,16 +64,17 @@ include PathUtility::getAbsolutePath('template/components/main.head.php');
             </div>
 
             <div class="wifi-picker" id="wifi-picker" hidden>
-                <ul class="wifi-list" id="wifi-list"></ul>
+                <!-- über der Liste, damit die Knöpfe bei vielen Netzen nicht aus dem Bild rutschen -->
                 <div class="wifi-actions">
                     <button type="button" class="button" id="wifi-rescan">
                         <span class="button--icon"><i class="fa fa-rotate"></i></span>
                         <span class="button--label">Neu suchen</span>
                     </button>
                     <button type="button" class="button wifi-continue" id="wifi-skip">
-                        <span class="button--label">Ohne WLAN weiter</span>
+                        <span class="button--label" id="wifi-skip-label">Ohne WLAN weiter</span>
                     </button>
                 </div>
+                <ul class="wifi-list" id="wifi-list"></ul>
             </div>
 
             <div class="wifi-portal" id="wifi-portal" hidden>
