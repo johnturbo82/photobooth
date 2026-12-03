@@ -194,7 +194,7 @@ const photoBooth = (function () {
                         photoboothTools.reloadPage();
                     }
                 })
-                .catch(() => {});
+                .catch(() => photoboothTools.console.logDev('config version check failed'));
         };
         check();
         setInterval(check, 5000);
