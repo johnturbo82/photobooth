@@ -2938,20 +2938,11 @@ return [
             ],
             'value' => $config['ui']['style'],
         ],
+        // Schaltflächen-Stil nicht mehr im Admin: wedding/kids bringen ihre eigenen Buttons mit
+        // (main.head.php setzt data-ui-button dort auf den Stil); Wert bleibt erhalten
         'ui_button' => [
-            'view' => 'basic',
-            'type' => 'select',
+            'type' => 'hidden',
             'name' => 'ui[button]',
-            'data-theme-field' => 'true',
-            'placeholder' => $defaultConfig['ui']['button'],
-            'options' => [
-                'classic' => 'classic',
-                'classic_rounded' => 'classic rounded',
-                'modern' => 'modern',
-                'modern_squared' => 'squared',
-                'wedding' => 'wedding (elegant)',
-                'kids' => 'kids (Kindergeburtstag)',
-            ],
             'value' => $config['ui']['button'],
         ],
         'ui_scale' => [

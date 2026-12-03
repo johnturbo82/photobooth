@@ -441,11 +441,10 @@ html[data-ui-theme='kids'] {
 }
 
 /**
- * Kids Buttons: dicke Pillen, Foto-Button sonnengelb, die anderen bunt umrandet.
- * Gelten im Kids-Stil immer, auch wenn im Admin noch ein anderer Button-Stil steht.
+ * Kids Buttons: dicke Pillen, Foto-Button sonnengelb, die anderen bunt umrandet
+ * (im Kids-Stil immer aktiv, siehe main.head.php)
  */
-[data-ui-button='kids'],
-[data-ui-theme='kids'] {
+[data-ui-button='kids'] {
   --button-color: var(--kids-text, #fff);
   --button-background: rgba(255, 255, 255, 0.08);
   --button-focus-background: rgba(255, 255, 255, 0.2);

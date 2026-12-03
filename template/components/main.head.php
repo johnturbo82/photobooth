@@ -8,11 +8,16 @@ $assetService = AssetService::getInstance();
 
 include PathUtility::getAbsolutePath('template/components/main.defaults.php');
 
+// Die Stile wedding (elegant) und kids haben eigene Buttons; der getrennte
+// Schaltflächen-Stil gilt nur noch für die übrigen Stile.
+$uiStyle = $config['ui']['style'] ?? 'default';
+$uiButton = in_array($uiStyle, ['wedding', 'kids'], true) ? $uiStyle : ($config['ui']['button'] ?? 'default');
+
 ?>
 <!DOCTYPE html>
 <html
-    data-ui-theme="<?php echo $config['ui']['style'] ?? 'default'; ?>"
-    data-ui-button="<?php echo $config['ui']['button'] ?? 'default'; ?>"
+    data-ui-theme="<?php echo $uiStyle; ?>"
+    data-ui-button="<?php echo $uiButton; ?>"
 >
 <head>
 
