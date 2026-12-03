@@ -3,9 +3,13 @@
 /**
  * WLAN-Auswahl beim Start des Kiosks.
  *
- * Ist die Fotobox schon verbunden, geht es nach einem kurzen Countdown von
+ * Ist die Fotobox schon online, geht es nach einem kurzen Countdown von
  * selbst zur Startseite. Sonst werden die Netze in Reichweite angezeigt;
  * gespeicherte Netze verbinden sofort, neue fragen nach dem Passwort.
+ * Mit Router (api/wifi.php, Router-Modus) sucht und verbindet der Router per WISP,
+ * "Mobiles Netz verwenden" schaltet ihn auf die SIM-Karte. Verlangt ein WLAN eine
+ * Anmeldung (Captive Portal), öffnet der Kiosk die Anmeldeseite; die Kiosk-Erweiterung
+ * (resources/kiosk-extension) blendet dort eine Leiste zurück zur Fotobox ein.
  */
 
 require_once '../lib/boot.php';
@@ -68,6 +72,25 @@ include PathUtility::getAbsolutePath('template/components/main.head.php');
                     </button>
                     <button type="button" class="button wifi-continue" id="wifi-skip">
                         <span class="button--label">Ohne WLAN weiter</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wifi-portal" id="wifi-portal" hidden>
+                <p class="wifi-message">
+                    <strong id="wifi-portal-ssid"></strong> verlangt eine Anmeldung, bevor die Fotobox ins Internet kommt
+                    (z.&nbsp;B. Nutzungsbedingungen bestätigen).
+                </p>
+                <div class="wifi-actions">
+                    <button type="button" class="button" id="wifi-portal-other">
+                        <span class="button--icon"><i class="fa fa-wifi"></i></span>
+                        <span class="button--label">Anderes Netz</span>
+                    </button>
+                    <button type="button" class="button" id="wifi-portal-skip">
+                        <span class="button--label">Ohne Internet weiter</span>
+                    </button>
+                    <button type="button" class="button wifi-continue" id="wifi-portal-open">
+                        <span class="button--label">Anmeldeseite öffnen</span>
                     </button>
                 </div>
             </div>

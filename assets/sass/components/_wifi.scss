@@ -38,8 +38,18 @@
     color: var(--wifi-muted);
   }
 
+  &-portal .wifi-message {
+    text-align: center;
+
+    strong {
+      color: inherit;
+      font-weight: 600;
+    }
+  }
+
   &-auto,
-  &-picker {
+  &-picker,
+  &-portal {
     display: flex;
     flex-direction: column;
     align-items: center;

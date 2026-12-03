@@ -1,6 +1,10 @@
 /* globals photoboothTools */
 /**
  * WLAN-Auswahl beim Kiosk-Start (wifi/index.php).
+ *
+ * Router-Modus (api/wifi.php meldet mode "router"): Der WISP-Router sucht und verbindet
+ * die Netze, "Mobiles Netz verwenden" schaltet ihn auf die SIM-Karte, und verlangt ein
+ * WLAN eine Anmeldung, wird die Anmeldeseite im Kiosk geöffnet.
  */
 (function () {
     const AUTO_CONTINUE_SECONDS = 5;
@@ -15,6 +19,9 @@
     let countdownTimer = null;
     let idleTimer = null;
     let selectedSsid = null;
+    let selectedBssid = '';
+    let routerMode = false;
+    let portalUrl = null;
     // sobald jemand tippt, nicht mehr automatisch weiterspringen
     let userInteracted = false;
     let statusPoll = null;
@@ -66,6 +73,68 @@
         show('wifi-busy', Boolean(text));
     }
 
+    function uplinkLabel(status) {
+        return status.uplink === 'mobile' ? 'Mobilfunk' : status.ssid || '–';
+    }
+
+    // ---- Anmeldeseite (Captive Portal) ----
+
+    function showPortal(ssid, url) {
+        stopCountdown();
+        portalUrl = url;
+        setStatus('Anmeldung erforderlich');
+        el('wifi-portal-ssid').textContent = ssid || 'Dieses WLAN';
+        show('wifi-picker', false);
+        show('wifi-portal', true);
+    }
+
+    function hidePortal() {
+        show('wifi-portal', false);
+    }
+
+    el('wifi-portal-open').addEventListener('click', () => {
+        if (portalUrl) {
+            // fremde Seite im Kiosk; die Kiosk-Erweiterung bringt uns mit ?portal=done zurück
+            window.location.href = portalUrl;
+        }
+    });
+    el('wifi-portal-other').addEventListener('click', () => {
+        hidePortal();
+        scan();
+    });
+    el('wifi-portal-skip').addEventListener('click', goToStart);
+
+    // Ergebnis eines Verbindungswechsels im Router-Modus auswerten
+    function handleUplink(label, internet, portal) {
+        if (internet === 'online') {
+            fetchStatus().then((status) => startCountdown(label, status.ip, status.hostname));
+        } else if (internet === 'captive') {
+            showPortal(label, portal);
+        } else {
+            setStatus(label + ': verbunden, aber kein Internet');
+            scan();
+        }
+    }
+
+    function useMobile() {
+        busy('Schalte auf Mobilfunk um …');
+        photoboothTools
+            .ajaxWithCsrf({ url: API, method: 'POST', dataType: 'json', data: { action: 'mobile' } })
+            .done((data) => {
+                busy('');
+                if (data.success && data.internet === 'online') {
+                    handleUplink('Mobilfunk', 'online');
+                } else {
+                    setStatus('Mobilfunk: keine Verbindung – SIM-Karte prüfen');
+                    scan();
+                }
+            })
+            .fail(() => {
+                busy('');
+                setStatus('Umschalten fehlgeschlagen');
+            });
+    }
+
     function signalIcon(signal) {
         if (signal >= 70) {
             return 'wifi-signal--strong';
@@ -77,9 +146,38 @@
         return 'wifi-signal--weak';
     }
 
-    function renderNetworks(networks) {
+    function renderMobile(list, mobile) {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wifi-network wifi-network--mobile' + (mobile.active ? ' wifi-network--active' : '');
+        const icon = document.createElement('i');
+        icon.className = 'fa fa-signal wifi-signal wifi-signal--strong';
+        const name = document.createElement('span');
+        name.className = 'wifi-network__name';
+        name.textContent = 'Mobiles Netz verwenden';
+        const meta = document.createElement('span');
+        meta.className = 'wifi-network__meta';
+        if (mobile.active) {
+            meta.textContent = 'aktiv';
+        } else if (mobile.sim && /detach|absent|no sim|not inserted/i.test(mobile.sim)) {
+            meta.textContent = 'keine SIM-Karte';
+        }
+        button.append(icon, name, meta);
+        button.addEventListener('click', () => {
+            resetIdleTimer();
+            useMobile();
+        });
+        item.appendChild(button);
+        list.appendChild(item);
+    }
+
+    function renderNetworks(networks, mobile) {
         const list = el('wifi-list');
         list.innerHTML = '';
+        if (mobile && mobile.available) {
+            renderMobile(list, mobile);
+        }
         if (networks.length === 0) {
             const empty = document.createElement('li');
             empty.className = 'wifi-list__empty';
@@ -115,12 +213,15 @@
 
             button.addEventListener('click', () => {
                 resetIdleTimer();
-                if (network.active) {
+                if (network.active && !routerMode) {
                     goToStart();
+                } else if (network.active) {
+                    // verbunden, aber evtl. noch nicht angemeldet: Internet prüfen
+                    fetchStatus().then((status) => handleUplink(network.ssid, status.internet, status.portal));
                 } else if (network.known || !network.secured) {
-                    connect(network.ssid, '');
+                    connect(network.ssid, '', network);
                 } else {
-                    openDialog(network.ssid);
+                    openDialog(network.ssid, network.bssid);
                 }
             });
             item.appendChild(button);
@@ -131,33 +232,46 @@
     function scan() {
         resetIdleTimer();
         stopCountdown();
+        hidePortal();
         show('wifi-picker', true);
-        busy('Suche WLANs …');
+        // der Router braucht für die Suche gut 10 s
+        busy(routerMode ? 'Router sucht WLANs …' : 'Suche WLANs …');
         $.getJSON(API, { action: 'list' })
-            .done((data) => renderNetworks(data.networks || []))
-            .fail(() => renderNetworks([]))
+            .done((data) => renderNetworks(data.networks || [], data.mobile))
+            .fail(() => renderNetworks([], routerMode ? { available: true } : null))
             .always(() => busy(''));
     }
 
-    function connect(ssid, password) {
-        busy('Verbinde mit ' + ssid + ' …');
+    function connect(ssid, password, network) {
+        busy('Verbinde mit ' + ssid + ' …' + (routerMode ? ' (bis zu 30 s)' : ''));
         photoboothTools
             .ajaxWithCsrf({
                 url: API,
                 method: 'POST',
                 dataType: 'json',
-                data: { action: 'connect', ssid: ssid, password: password }
+                data: {
+                    action: 'connect',
+                    ssid: ssid,
+                    bssid: (network && network.bssid) || selectedBssid || '',
+                    password: password
+                }
             })
             .done((data) => {
                 busy('');
                 if (data.success) {
                     closeDialog();
-                    fetchStatus().then((status) => startCountdown(ssid, status.ip, status.hostname));
+                    if (routerMode) {
+                        handleUplink(ssid, data.internet, data.portal);
+                    } else {
+                        fetchStatus().then((status) => startCountdown(ssid, status.ip, status.hostname));
+                    }
+                } else if (network && !network.secured) {
+                    setStatus('Verbindung mit ' + ssid + ' fehlgeschlagen');
                 } else if (password !== '' || !el('wifi-dialog').hidden) {
                     showDialogError('Verbindung fehlgeschlagen. Passwort prüfen.');
                 } else {
                     // gespeichertes Passwort passt nicht (mehr): neu fragen
-                    openDialog(ssid);
+                    openDialog(ssid, network && network.bssid);
                     showDialogError('Gespeichertes Passwort funktioniert nicht.');
                 }
             })
@@ -241,8 +355,9 @@
         show('wifi-dialog-error', Boolean(text));
     }
 
-    function openDialog(ssid) {
+    function openDialog(ssid, bssid) {
         selectedSsid = ssid;
+        selectedBssid = bssid || '';
         el('wifi-dialog-ssid').textContent = ssid;
         el('wifi-password').value = '';
         el('wifi-password').type = 'password';
@@ -255,6 +370,7 @@
     function closeDialog() {
         show('wifi-dialog', false);
         selectedSsid = null;
+        selectedBssid = '';
     }
 
     el('wifi-password-toggle').addEventListener('click', () => {
@@ -273,7 +389,7 @@
 
             return;
         }
-        connect(selectedSsid, password);
+        connect(selectedSsid, password, { ssid: selectedSsid, bssid: selectedBssid, secured: true });
     });
 
     el('wifi-change').addEventListener('click', scan);
@@ -287,7 +403,11 @@
 
     function fetchStatus() {
         return $.getJSON(API, { action: 'status' }).then(
-            (data) => data,
+            (data) => {
+                routerMode = data.mode === 'router';
+
+                return data;
+            },
             () => ({ connected: false, unavailable: true })
         );
     }
@@ -295,10 +415,28 @@
     // Beim Booten verbindet sich das gespeicherte WLAN oft erst nach der Seite:
     // daher eine Weile warten, bevor die Liste kommt (BOOT_WAIT_TRIES × 2 s).
     const BOOT_WAIT_TRIES = 10;
+    // der Router braucht nach dem Einschalten länger (~1 min)
+    const ROUTER_WAIT_TRIES = 30;
+
+    function waitForRouter(data, attempt) {
+        if (data.internet === 'online') {
+            startCountdown(uplinkLabel(data), data.ip, data.hostname);
+        } else if (data.internet === 'captive' && !userInteracted) {
+            showPortal(data.ssid, data.portal);
+        } else if (attempt < ROUTER_WAIT_TRIES && !userInteracted) {
+            setStatus(data.reachable ? 'Router verbindet sich …' : 'Warte auf den Router …');
+            setTimeout(() => waitForConnection(attempt + 1), 2000);
+        } else {
+            setStatus(data.reachable ? 'Kein Internet – bitte Netz wählen' : 'Router nicht erreichbar');
+            showListAndWatch();
+        }
+    }
 
     function waitForConnection(attempt) {
         fetchStatus().then((data) => {
-            if (data.connected && data.ssid) {
+            if (routerMode) {
+                waitForRouter(data, attempt);
+            } else if (data.connected && data.ssid) {
                 startCountdown(data.ssid, data.ip, data.hostname);
             } else if (data.unavailable) {
                 setStatus('WLAN-Status nicht verfügbar');
@@ -323,22 +461,33 @@
                 return;
             }
             fetchStatus().then((data) => {
-                if (data.connected && data.ssid && !userInteracted) {
+                if (data.connected && (data.ssid || routerMode) && !userInteracted) {
                     clearInterval(statusPoll);
-                    startCountdown(data.ssid, data.ip, data.hostname);
+                    startCountdown(routerMode ? uplinkLabel(data) : data.ssid, data.ip, data.hostname);
                 }
             });
-        }, 4000);
+        }, 8000);
+    }
+
+    function manualStatusText(data) {
+        if (!routerMode) {
+            return data.connected && data.ssid ? 'Verbunden mit ' + data.ssid : 'Nicht verbunden';
+        }
+        if (data.internet === 'online') {
+            return 'Online über ' + uplinkLabel(data);
+        }
+
+        return data.internet === 'captive' ? uplinkLabel(data) + ': Anmeldung fehlt' : 'Kein Internet';
     }
 
     resetIdleTimer();
     if (new URLSearchParams(window.location.search).has('manual')) {
         // aus dem Kiosk-Menü aufgerufen: nicht automatisch weiterspringen
         userInteracted = true;
-        fetchStatus().then((data) =>
-            setStatus(data.connected && data.ssid ? 'Verbunden mit ' + data.ssid : 'Nicht verbunden')
-        );
-        scan();
+        fetchStatus().then((data) => {
+            setStatus(manualStatusText(data));
+            scan();
+        });
     } else {
         waitForConnection(0);
     }
