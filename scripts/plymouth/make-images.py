@@ -4,6 +4,8 @@
 Läuft auf dem Pi (Pillow + Nunito Sans sind dort installiert):
     python3 make-images.py fotobox/
 Die erzeugten PNGs liegen im Repo; nur neu erzeugen, wenn sich Texte/Design ändern.
+Das Kiosk-Menü (assets/js/kioskmenu.js) zeigt shutdown.png/reboot.png direkt nach dem
+Bestätigen als Vollbild, bis Plymouth übernimmt.
 """
 import sys
 from pathlib import Path
@@ -55,5 +57,6 @@ def dot(path, size=24):
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 screen(out / "boot.png", "Fotobox startet", "bitte einen Moment warten")
-screen(out / "shutdown.png", "Fotobox wird ausgeschaltet", "bitte einen Moment warten")
+screen(out / "shutdown.png", "Fotobox wird ausgeschaltet", "Strom erst trennen, wenn das Display dunkel ist")
+screen(out / "reboot.png", "Fotobox startet neu", "bitte einen Moment warten")
 dot(out / "dot.png")

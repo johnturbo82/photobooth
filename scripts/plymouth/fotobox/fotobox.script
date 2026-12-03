@@ -1,4 +1,4 @@
-# Fotobox-Startbildschirm: Vollbild-PNG (boot/shutdown) + drei pulsierende Punkte darunter.
+# Fotobox-Startbildschirm: Vollbild-PNG (boot/reboot/shutdown) + drei pulsierende Punkte darunter.
 # Bilder sind 1280x800 (Display der Box); bei anderer Auflösung wird seitenverhältnistreu skaliert.
 
 Window.SetBackgroundTopColor(0.078, 0.078, 0.078);
@@ -8,7 +8,9 @@ sw = Window.GetWidth();
 sh = Window.GetHeight();
 
 mode = Plymouth.GetMode();
-if (mode == "shutdown" || mode == "reboot")
+if (mode == "reboot")
+    bg = Image("reboot.png");
+else if (mode == "shutdown")
     bg = Image("shutdown.png");
 else
     bg = Image("boot.png");

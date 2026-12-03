@@ -162,9 +162,27 @@
         overlay.querySelector('.kioskmenu__message').textContent = text;
     }
 
+    // Sofort dasselbe Vollbild wie der Plymouth-Startbildschirm (scripts/plymouth/fotobox), damit
+    // zwischen Bestätigen und dem Ende der Sitzung nicht scheinbar nichts passiert
+    function powerSplash(action) {
+        const splash = document.createElement('div');
+        splash.className = 'kioskmenu-splash';
+        splash.innerHTML =
+            '<div class="kioskmenu-splash__frame"><img alt="" src="' +
+            basePath +
+            'scripts/plymouth/fotobox/' +
+            (action === 'reboot' ? 'reboot' : 'shutdown') +
+            '.png"><div class="kioskmenu-splash__dots"><span></span><span></span><span></span></div></div>';
+        splash.addEventListener('pointerdown', (event) => event.stopPropagation());
+        document.body.appendChild(splash);
+
+        return splash;
+    }
+
     function power(action, busyText, failText) {
         setMessage(busyText);
         overlay.querySelectorAll('button').forEach((b) => (b.disabled = true));
+        const splash = powerSplash(action);
         photoboothTools
             .ajaxWithCsrf({
                 url: basePath + 'api/wifi.php',
@@ -172,7 +190,16 @@
                 dataType: 'json',
                 data: { action: action }
             })
-            .fail(() => setMessage(failText));
+            .done((data) => {
+                if (!data || !data.success) {
+                    splash.remove();
+                    setMessage(failText);
+                }
+            })
+            .fail(() => {
+                splash.remove();
+                setMessage(failText);
+            });
     }
 
     function confirm(question, label, icon, onYes) {
