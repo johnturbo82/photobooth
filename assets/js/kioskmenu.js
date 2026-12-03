@@ -172,7 +172,10 @@
             basePath +
             'private/splash/' +
             (action === 'reboot' ? 'reboot' : 'shutdown') +
-            '.png"><div class="kioskmenu-splash__dots"><span></span><span></span><span></span></div></div>';
+            // Zeitstempel gegen den Browser-Cache: deploy.sh erzeugt die Bilder neu (z. B. andere Support-Nummer)
+            '.png?t=' +
+            Date.now() +
+            '"><div class="kioskmenu-splash__dots"><span></span><span></span><span></span></div></div>';
         splash.addEventListener('pointerdown', (event) => event.stopPropagation());
         document.body.appendChild(splash);
 
