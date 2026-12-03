@@ -491,8 +491,8 @@ const photoBooth = (function () {
             });
     };
 
-    // Blitz-Steckdose einschalten (api/flash.php); sie schaltet sich nach 20 min ohne Foto selbst ab.
-    // Nicht abwarten: der Countdown läuft weiter und gibt dem Blitz Zeit zum Hochfahren.
+    // Blitz-Steckdose sicher einschalten und Fotoanforderung vermerken (api/flash.php), damit
+    // fotobox-flash-keepalive den Blitz erst nach 25 min ohne Foto neu startet. Nicht abwarten.
     api.flashOn = () => {
         if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) {
             return;

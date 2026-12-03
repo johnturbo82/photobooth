@@ -1,0 +1,9 @@
+# Blitz wach halten, siehe scripts/fotobox-flash-keepalive.sh. Gestartet von fotobox-flash-keepalive.timer.
+[Unit]
+Description=Fotobox: Blitz wach halten
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+ExecStart=/usr/local/bin/fotobox-flash-keepalive

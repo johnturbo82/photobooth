@@ -3,11 +3,11 @@
 /**
  * Blitz über die Tasmota-Steckdose einschalten (assets/js/core.js beim Start einer Aufnahme).
  *
- * Der Studioblitz geht nach 30 min ohne Auslösung in den Ruhezustand und das erste Foto
- * danach bleibt schwarz. Deshalb hängt er an einer Steckdose, die bei jeder Fotoanforderung
- * eingeschaltet wird. Ausgeschaltet wird nicht von hier: die Steckdose hat PulseTime1 1300
- * (= 20 min) eingestellt, jedes "Power On" startet diese Zeit neu. So geht der Blitz auch
- * dann aus, wenn die Fotobox hängt.
+ * Der Blitz geht nach 30 min ohne Auslösung in den Ruhezustand und das erste Foto
+ * danach bleibt schwarz. Deshalb hängt er an einer Steckdose, die dauerhaft an ist;
+ * scripts/fotobox-flash-keepalive.sh startet ihn nach 25 min ohne Foto kurz neu.
+ * Hier wird bei jeder Fotoanforderung sichergestellt, dass die Steckdose an ist, und
+ * die Zeit in /var/lib/fotobox/flash-last vermerkt (zählt für den Keepalive als Aktivität).
  *
  * Die Steckdose ist im WLAN des Routers unter blitz.lan erreichbar (Name per DHCP).
  * Nur vom Gerät selbst aufrufbar.
@@ -49,6 +49,7 @@ if ($action !== 'on') {
     exit();
 }
 
+@touch('/var/lib/fotobox/flash-last');
 // vorher abfragen, damit der Aufrufer weiß, ob der Blitz erst hochfahren muss
 $before = flashCommand('Power');
 $after = flashCommand('Power On');
