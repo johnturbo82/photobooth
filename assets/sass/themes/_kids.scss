@@ -95,6 +95,15 @@ html[data-ui-theme='kids'] {
   }
 
   // Konfetti: mehrere versetzte Punktraster in den Partyfarben
+  // Browser vererben die Schrift nicht an Formularelemente: Tasten (WLAN-Tastatur,
+  // Kiosk-Menü), Eingabefelder und Auswahllisten ausdrücklich in Fredoka
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-family);
+  }
+
   body {
     font-family: var(--font-family);
     background-image:
@@ -432,9 +441,11 @@ html[data-ui-theme='kids'] {
 }
 
 /**
- * Kids Buttons: dicke Pillen, Foto-Button sonnengelb, die anderen bunt umrandet
+ * Kids Buttons: dicke Pillen, Foto-Button sonnengelb, die anderen bunt umrandet.
+ * Gelten im Kids-Stil immer, auch wenn im Admin noch ein anderer Button-Stil steht.
  */
-[data-ui-button='kids'] {
+[data-ui-button='kids'],
+[data-ui-theme='kids'] {
   --button-color: var(--kids-text, #fff);
   --button-background: rgba(255, 255, 255, 0.08);
   --button-focus-background: rgba(255, 255, 255, 0.2);

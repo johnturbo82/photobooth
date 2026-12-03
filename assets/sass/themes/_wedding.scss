@@ -386,8 +386,9 @@ html[data-ui-theme='wedding'] {
 
 /**
  * Wedding Buttons: Cinzel in Versalien, Gold-Rahmen, Haupt-Button gold gefüllt
+ * (nicht im Kids-Stil, der bringt immer seine eigenen Buttons mit)
  */
-[data-ui-button='wedding'] {
+[data-ui-button='wedding']:not([data-ui-theme='kids']) {
   --button-color: var(--wedding-text, #fff);
   --button-background: transparent;
   --button-focus-background: rgba(190, 152, 71, 0.2);
