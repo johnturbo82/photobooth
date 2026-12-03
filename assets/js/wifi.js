@@ -105,9 +105,16 @@
     el('wifi-portal-skip').addEventListener('click', goToStart);
 
     // Ergebnis eines Verbindungswechsels im Router-Modus auswerten
-    function handleUplink(label, internet, portal) {
-        if (internet === 'online') {
-            fetchStatus().then((status) => startCountdown(label, status.ip, status.hostname));
+    // (status: bereits geholter Status mit IP/Name, sonst wird er hier nachgeladen)
+    function handleUplink(label, internet, portal, status) {
+        if (internet === 'online' && status && status.ip) {
+            startCountdown(label, status.ip, status.hostname);
+        } else if (internet === 'online') {
+            busy('Verbunden – einen Moment …');
+            fetchStatus().then((fresh) => {
+                busy('');
+                startCountdown(label, fresh.ip, fresh.hostname);
+            });
         } else if (internet === 'captive') {
             showPortal(label, portal);
         } else {
@@ -217,7 +224,11 @@
                     goToStart();
                 } else if (network.active) {
                     // verbunden, aber evtl. noch nicht angemeldet: Internet prüfen
-                    fetchStatus().then((status) => handleUplink(network.ssid, status.internet, status.portal));
+                    busy('Prüfe Verbindung mit ' + network.ssid + ' …');
+                    fetchStatus().then((status) => {
+                        busy('');
+                        handleUplink(network.ssid, status.internet, status.portal, status);
+                    });
                 } else if (network.known || !network.secured) {
                     connect(network.ssid, '', network);
                 } else {
