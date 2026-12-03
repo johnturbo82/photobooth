@@ -161,43 +161,6 @@ const photoBooth = (function () {
         if (params.has('screensaverPreview')) {
             api.screensaver.show(true);
         }
-
-        api.watchConfig();
-    };
-
-    // Im Adminpanel gespeicherte Einstellungen ohne Neustart auf den Kiosk bringen:
-    // Stand der Konfiguration regelmäßig abfragen und neu laden, sobald sie sich geändert
-    // hat und gerade niemand die Box benutzt (Startseite, keine Aufnahme, Galerie zu).
-    api.watchConfig = () => {
-        if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-            return;
-        }
-        const url = environment.publicFolders.api + '/configversion.php';
-        let known = null;
-        let pending = false;
-        const idle = () =>
-            startPage.hasClass('stage--active') &&
-            !api.takingPic &&
-            !gallery.hasClass('gallery--open') &&
-            !api.isTimeOutPending();
-        const check = () => {
-            fetch(url, { cache: 'no-store' })
-                .then((response) => response.json())
-                .then((data) => {
-                    if (known === null) {
-                        known = data.version;
-                    } else if (data.version !== known) {
-                        pending = true;
-                    }
-                    if (pending && idle()) {
-                        photoboothTools.console.log('config changed - reloading');
-                        photoboothTools.reloadPage();
-                    }
-                })
-                .catch(() => photoboothTools.console.logDev('config version check failed'));
-        };
-        check();
-        setInterval(check, 5000);
     };
 
     api.screensaver = createScreensaver({

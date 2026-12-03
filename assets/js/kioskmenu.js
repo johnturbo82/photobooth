@@ -1,6 +1,6 @@
 /* globals photoboothTools */
 /**
- * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Bildformat / Fotos löschen (Passwort) /
+ * Verstecktes Kiosk-Menü: 20× schnell irgendwo tippen → WLAN wechseln / Neu laden / Bildformat / Fotos löschen (Passwort) /
  * Neustart / Herunterfahren.
  * Laufen noch Uploads auf den Server (scripts/fotobox-upload.py), steht oben ihr ungefährer Fortschritt.
  * Wird nur eingebunden, wenn die Seite direkt am Gerät (localhost) läuft.
@@ -391,6 +391,8 @@
             button('WLAN wechseln', 'fa-wifi', () => {
                 window.location.href = basePath + 'wifi/?manual=1';
             }),
+            // nach Änderungen im Adminpanel: Seite mit den neuen Einstellungen laden
+            button('Neu laden', 'fa-arrows-rotate', () => window.location.reload()),
             button('Bildformat', 'fa-camera', formatMenu),
             button('Fotos löschen', 'fa-trash', wipeMenu),
             button('Neustart', 'fa-rotate-right', () =>
