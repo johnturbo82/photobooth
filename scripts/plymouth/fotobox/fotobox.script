@@ -27,10 +27,11 @@ dot_img = Image("dot.png");
 ds = Math.Int(dot_img.GetWidth() * scale);
 dot_img = dot_img.Scale(ds, ds);
 gap = Math.Int(44 * scale);
-dy = iy + Math.Int(610 * scale) - ds / 2;
+# linksbündig unter dem Untertitel (Layout aus make-images.py)
+dy = iy + Math.Int(540 * scale) - ds / 2;
 for (i = 0; i < 3; i++) {
     dots[i] = Sprite(dot_img);
-    dots[i].SetPosition(sw / 2 + (i - 1) * gap - ds / 2, dy, 10);
+    dots[i].SetPosition(ix + Math.Int(96 * scale) + i * gap, dy, 10);
     dots[i].SetOpacity(0.25);
 }
 

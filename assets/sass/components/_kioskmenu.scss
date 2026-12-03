@@ -214,13 +214,14 @@
 
   &__dots {
     position: absolute;
-    top: calc(610 / 800 * 100%);
-    left: 50%;
+    // linksbündig unter dem Untertitel (Layout aus scripts/plymouth/make-images.py)
+    top: calc(540 / 800 * 100%);
+    left: calc(96 / 1280 * 100%);
     display: flex;
     // Prozent-Abstand bezieht sich auf die Breite dieses Containers (112 px)
     gap: calc(20 / 112 * 100%);
     width: calc(112 / 1280 * 100%);
-    transform: translate(-50%, -50%);
+    transform: translateY(-50%);
 
     span {
       flex: 1;
