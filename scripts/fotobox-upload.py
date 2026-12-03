@@ -10,6 +10,11 @@ Ohne Internet wird es einfach später erneut versucht.
 Den Fortschritt schreibt er nach $STATE_DIRECTORY/status.json; das Kiosk-Menü zeigt ihn an
 (api/upload-status.php).
 
+Theme: Der Server zeigt ein Album im Stil der Fotobox beim ersten Foto. Deshalb hält ein eigener
+Thread zu jedem neuen JPEG sofort (nicht erst beim Upload, der bei Netzausfall Stunden später
+kommen kann) das gerade eingestellte Theme fest: ui.style und die Texte der Startseite
+($STATE_DIRECTORY/themes.json). Es geht mit der Aufnahmezeit (mtime) beim Upload mit.
+
 Die Foto-ID ist HMAC-SHA256(FOTOBOX_ID_SECRET, JPEG-Dateiname), die ersten 24 Hex-Zeichen. Dieselbe
 ID berechnet api/qrcode.php für den QR-Code, deshalb kann der QR-Code schon vor dem Upload
 angezeigt werden (die Seite auf dem Server wartet, bis das Bild da ist).
@@ -27,6 +32,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -35,6 +41,8 @@ RAWS = Path(os.environ.get("FOTOBOX_RAWS", "/var/lib/fotobox/raw"))
 STATE_DIR = Path(os.environ.get("STATE_DIRECTORY", "/var/lib/fotobox-upload"))
 STATE = STATE_DIR / "uploaded.txt"
 STATUS = STATE_DIR / "status.json"
+THEMES = STATE_DIR / "themes.json"
+WEBROOT = Path(os.environ.get("FOTOBOX_WEBROOT", "/var/www/html"))
 URL = os.environ["FOTOBOX_UPLOAD_URL"].rstrip("/")
 TOKEN = os.environ["FOTOBOX_UPLOAD_TOKEN"]
 SECRET = os.environ["FOTOBOX_ID_SECRET"].encode()
@@ -60,13 +68,19 @@ class Item:
         self.jpeg_name = path.stem + ".jpg" if raw else path.name
 
 
-def upload(item: Item) -> bool | None:
+def upload(item: Item, themes: "Themes") -> bool | None:
     """True = hochgeladen, False = später erneut versuchen, None = vom Server dauerhaft abgelehnt."""
     pid = photo_id(item.jpeg_name)
+    extra = []
     if item.raw:
         endpoint, mime = "upload-raw", "image/x-canon-cr2"
     else:
         endpoint, mime = "upload", "image/jpeg"
+        themes.remember([item.path])  # falls der Theme-Thread das Foto noch nicht gesehen hat
+        snapshot = themes.get(item.path.name)
+        if snapshot:
+            extra = ["--form-string", f"theme={json.dumps(snapshot['theme'])}",
+                     "--form-string", f"taken={snapshot['taken']}"]
     # curl statt urllib: streamt große Dateien und bringt Timeouts mit
     result = subprocess.run(
         [
@@ -74,6 +88,7 @@ def upload(item: Item) -> bool | None:
             "-H", f"Authorization: Bearer {TOKEN}",
             "--form-string", f"id={pid}",
             "--form-string", f"filename={item.path.name}",
+            *extra,
             "-F", f"file=@{item.path};type={mime}",
             f"{URL}/api/{endpoint}",
         ],
@@ -91,6 +106,89 @@ def upload(item: Item) -> bool | None:
     # 404 bei RAW: das JPEG ist noch nicht auf dem Server → später erneut
     log(f"Upload fehlgeschlagen ({item.path.name}): HTTP {status or '-'} {(result.stderr or body).strip()[:200]}")
     return False
+
+
+# Theme der Fotobox aus der Photobooth-Konfiguration; die Texte stehen dort als HTML
+THEME_PHP = r"""
+require "lib/boot.php";
+$t = fn ($v) => trim(html_entity_decode(strip_tags((string) $v), ENT_QUOTES | ENT_HTML5, "UTF-8"));
+$e = $config["event"];
+$s = $config["start_screen"];
+echo json_encode([
+    "style" => (string) ($config["ui"]["style"] ?? ""),
+    "title" => !empty($s["title_visible"]) ? $t($s["title"]) : "",
+    "subtitle" => !empty($s["subtitle_visible"]) ? $t($s["subtitle"]) : "",
+    "headline" => !empty($e["enabled"]) ? $t($e["textLeft"]) : "",
+    "symbol" => !empty($e["enabled"]) ? (string) $e["symbol"] : "",
+    "headline_right" => !empty($e["enabled"]) ? $t($e["textRight"]) : "",
+]);
+"""
+
+
+def current_theme() -> dict | None:
+    try:
+        result = subprocess.run(["php", "-r", THEME_PHP], cwd=WEBROOT, capture_output=True, text=True, timeout=20)
+        theme = json.loads(result.stdout)
+        return theme if isinstance(theme, dict) and theme.get("style") else None
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        log(f"Theme nicht lesbar: {e}")
+        return None
+
+
+class Themes:
+    """Theme + Aufnahmezeit je JPEG-Name, bis das JPEG hochgeladen ist."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        try:
+            self.data = json.loads(THEMES.read_text())
+        except (OSError, ValueError):
+            self.data = {}
+
+    def _save(self) -> None:
+        tmp = THEMES.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.data))
+        tmp.replace(THEMES)
+
+    def get(self, name: str) -> dict | None:
+        with self.lock:
+            return self.data.get(name)
+
+    def remember(self, paths: list[Path]) -> None:
+        """Für noch nicht erfasste JPEGs das aktuelle Theme festhalten."""
+        with self.lock:
+            paths = [p for p in paths if p.name not in self.data]
+        if not paths:
+            return
+        theme = current_theme()
+        if theme is None:
+            return
+        with self.lock:
+            for p in paths:
+                try:
+                    self.data.setdefault(p.name, {"theme": theme, "taken": p.stat().st_mtime})
+                except OSError:
+                    pass
+            self._save()
+
+    def forget(self, names) -> None:
+        with self.lock:
+            changed = False
+            for name in names:
+                changed |= self.data.pop(name, None) is not None
+            if changed:
+                self._save()
+
+
+def watch_themes(themes: Themes, done: set[str]) -> None:
+    """Läuft neben den Uploads, damit auch Fotos während eines langen (RAW-)Uploads sofort ihr
+    Theme bekommen."""
+    while True:
+        try:
+            themes.remember([p for p in IMAGES.glob("*.jpg") if p.name not in done])
+        except Exception as e:  # der Upload soll davon nie abhängen
+            log(f"Theme-Erfassung: {e}")
+        time.sleep(INTERVAL)
 
 
 def pending_items(done: set[str]) -> list[Item]:
@@ -149,6 +247,9 @@ def main() -> int:
     done = set(STATE.read_text().split("\n"))
     failed_at: dict[str, float] = {}
     status = Status()
+    themes = Themes()
+    themes.forget([name for name in list(themes.data) if name in done])
+    threading.Thread(target=watch_themes, args=(themes, done), name="themes", daemon=True).start()
 
     log(f"Beobachte {IMAGES} und {RAWS}, Ziel {URL}")
     while True:
@@ -173,9 +274,11 @@ def main() -> int:
                 log(f"leere Datei, wird übersprungen: {item.path.name}")
                 ok = None
             else:
-                ok = upload(item)
+                ok = upload(item, themes)
             if ok is not False:
                 done.add(item.key)
+                if not item.raw:
+                    themes.forget([item.path.name])
                 failed_at.pop(item.key, None)
                 with STATE.open("a") as f:
                     f.write(item.key + "\n")
