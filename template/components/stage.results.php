@@ -4,6 +4,8 @@ use Photobooth\Utility\ComponentUtility;
 
 echo '<div class="stage stage--result rotarygroup" data-stage="result">';
 echo '<div class="stage-inner">';
+// kleines X oben rechts zurück zur Startseite (gleiche Aktion wie der Home-Button)
+echo ComponentUtility::renderButton('close', $config['icons']['close'], 'homebtn', true, ['class' => 'result-close', 'aria-label' => 'Zur Startseite']);
 echo '<div class="buttonbar buttonbar--bottom">';
 
 if ($config['button']['homescreen']) {

@@ -471,6 +471,32 @@ html[data-ui-theme='wedding'] {
     justify-content: center;
     gap: clamp(0.75rem, 2.5vmin, 1.5rem);
   }
+
+  // Ergebnisseite: rundes X oben rechts zurück zur Startseite, wie im Bild-Viewer
+  .stage--result .button.result-close {
+    --result-close-size: clamp(3.5rem, 11vmin, 5rem);
+    position: fixed;
+    top: clamp(0.75rem, 2.5vmin, 1.5rem);
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    z-index: 5;
+    width: var(--result-close-size);
+    height: var(--result-close-size);
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(14, 39, 37, 0.55);
+    border: 1px solid rgba(190, 152, 71, 0.7);
+    color: var(--wedding-gold-light, #d2b880);
+    font-size: calc(var(--result-close-size) * 0.45);
+
+    .button--icon {
+      font-size: inherit;
+    }
+
+    .button--label {
+      display: none;
+    }
+  }
 }
 
 /**
