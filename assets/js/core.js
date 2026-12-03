@@ -491,6 +491,17 @@ const photoBooth = (function () {
             });
     };
 
+    // Blitz-Steckdose einschalten (api/flash.php); sie schaltet sich nach 20 min ohne Foto selbst ab.
+    // Nicht abwarten: der Countdown läuft weiter und gibt dem Blitz Zeit zum Hochfahren.
+    api.flashOn = () => {
+        if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+            return;
+        }
+        fetch(environment.publicFolders.api + '/flash.php?action=on', { cache: 'no-store' }).catch(() => {
+            photoboothTools.console.log('flash: could not switch on');
+        });
+    };
+
     api.thrill = async (photoStyle, retry = 0) => {
         if (api.takingPic) {
             photoboothTools.console.logDev('ERROR: Taking picture in progress already!');
@@ -512,6 +523,7 @@ const photoBooth = (function () {
 
             remoteBuzzerClient.inProgress(photoStyle);
             api.takingPic = true;
+            api.flashOn();
             photoboothTools.console.logDev('Taking picture in progress: ' + api.takingPic);
 
             if (api.isTimeOutPending()) {
