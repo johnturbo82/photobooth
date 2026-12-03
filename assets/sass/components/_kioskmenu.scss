@@ -211,7 +211,8 @@
     top: calc(610 / 800 * 100%);
     left: 50%;
     display: flex;
-    gap: calc(20 / 1280 * 100%);
+    // Prozent-Abstand bezieht sich auf die Breite dieses Containers (112 px)
+    gap: calc(20 / 112 * 100%);
     width: calc(112 / 1280 * 100%);
     transform: translate(-50%, -50%);
 
