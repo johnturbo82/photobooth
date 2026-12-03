@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Erzeugt die Bilder des Plymouth-Themes "fotobox" (Lade-/Ausschaltbildschirm).
+"""Erzeugt die Bilder des Plymouth-Themes "fotobox" (Start-/Neustart-/Ausschaltbildschirm).
 
-Läuft auf dem Pi (Pillow + Nunito Sans sind dort installiert):
-    python3 make-images.py fotobox/
-Die erzeugten PNGs liegen im Repo; nur neu erzeugen, wenn sich Texte/Design ändern.
+Läuft auf dem Pi (Pillow + Nunito Sans sind dort installiert), aufgerufen von deploy.sh:
+    python3 make-images.py ZIELORDNER [SUPPORTDATEI]
+SUPPORTDATEI (optional, nur auf der Box, z. B. /etc/fotobox-support): ihre Zeilen erscheinen
+klein unten rechts, z. B. Ansprechpartner und Telefonnummer. Sie liegt bewusst nicht im
+(öffentlichen) Repo, daher auch keine fertigen PNGs im Repo.
 Das Kiosk-Menü (assets/js/kioskmenu.js) zeigt shutdown.png/reboot.png direkt nach dem
 Bestätigen als Vollbild, bis Plymouth übernimmt.
 """
@@ -39,12 +41,16 @@ def camera(d, cx, cy, s):
     d.ellipse((cx + w * 0.3, top + s * 0.08, cx + w * 0.3 + lw * 1.6, top + s * 0.08 + lw * 1.6), fill=FG)
 
 
-def screen(path, title, subtitle):
+def screen(path, title, subtitle, support):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     camera(d, W / 2, 250, 170)
     d.text((W / 2, 440), title, font=font(84, "Bold"), fill=FG, anchor="mm")
     d.text((W / 2, 520), subtitle, font=font(40, "Regular"), fill=SUB, anchor="mm")
+    if support:
+        d.multiline_text(
+            (W - 36, H - 30), "\n".join(support), font=font(26, "Regular"), fill=SUB, anchor="rd", align="right", spacing=6
+        )
     img.save(path, optimize=True)
 
 
@@ -56,7 +62,10 @@ def dot(path, size=24):
 
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
-screen(out / "boot.png", "Fotobox startet", "bitte einen Moment warten")
-screen(out / "shutdown.png", "Fotobox wird ausgeschaltet", "Strom erst trennen, wenn das Display dunkel ist")
-screen(out / "reboot.png", "Fotobox startet neu", "bitte einen Moment warten")
+support = []
+if len(sys.argv) > 2 and Path(sys.argv[2]).is_file():
+    support = [line.strip() for line in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines() if line.strip()]
+screen(out / "boot.png", "Fotobox startet", "bitte einen Moment warten", support)
+screen(out / "shutdown.png", "Fotobox wird ausgeschaltet", "Strom erst trennen, wenn das Display dunkel ist", support)
+screen(out / "reboot.png", "Fotobox startet neu", "bitte einen Moment warten", support)
 dot(out / "dot.png")

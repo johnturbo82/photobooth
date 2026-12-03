@@ -59,6 +59,12 @@
   }
 }
 
+// Die Stile färben Symbole in ihrer Akzentfarbe (z. B. Kids: gelb) – auf dem Knopf in Primärfarbe
+// wären sie dann unsichtbar; hier wie die Beschriftung färben
+.kioskmenu .kioskmenu__button--primary.button .button--icon {
+  color: inherit;
+}
+
 // gesetzt von kioskmenu.js am Touch-Kiosk
 .kiosk-no-cursor,
 .kiosk-no-cursor * {

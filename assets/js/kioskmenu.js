@@ -162,7 +162,7 @@
         overlay.querySelector('.kioskmenu__message').textContent = text;
     }
 
-    // Sofort dasselbe Vollbild wie der Plymouth-Startbildschirm (scripts/plymouth/fotobox), damit
+    // Sofort dasselbe Vollbild wie der Plymouth-Startbildschirm (private/splash, erzeugt von deploy.sh), damit
     // zwischen Bestätigen und dem Ende der Sitzung nicht scheinbar nichts passiert
     function powerSplash(action) {
         const splash = document.createElement('div');
@@ -170,7 +170,7 @@
         splash.innerHTML =
             '<div class="kioskmenu-splash__frame"><img alt="" src="' +
             basePath +
-            'scripts/plymouth/fotobox/' +
+            'private/splash/' +
             (action === 'reboot' ? 'reboot' : 'shutdown') +
             '.png"><div class="kioskmenu-splash__dots"><span></span><span></span><span></span></div></div>';
         splash.addEventListener('pointerdown', (event) => event.stopPropagation());
