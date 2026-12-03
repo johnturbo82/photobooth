@@ -72,60 +72,6 @@
   }
 }
 
-[data-ui-button='classic_rounded'] {
-  --button-border-radius: 0.625rem;
-}
-
-[data-ui-button='modern'] {
-  --button-icon-size: 2rem;
-  --button-padding-y: 0;
-  --button-padding-x: 0;
-  --button-border-width: 2px;
-  --button-border-radius: 50%;
-  --button-width: 4rem;
-  --button-height: 4rem;
-  --button-background: linear-gradient(to bottom, var(--secondary-color), var(--primary-color) 50%);
-  --button-focus-background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--highlight-color), var(--button-color) 10%),
-    color-mix(in srgb, var(--primary-color), var(--button-color) 10%) 50%
-  );
-
-  @media (min-width: 1024px) {
-    --button-width: 5rem;
-    --button-height: 5rem;
-  }
-
-  .button--label {
-    display: none;
-  }
-}
-
-[data-ui-button='modern_squared'] {
-  --button-font-size: 0.75rem;
-  --button-icon-size: 1.5rem;
-  --button-padding-y: 0;
-  --button-padding-x: 0;
-  --button-width: 4rem;
-  --button-height: 4rem;
-  --button-gap: 0.45rem;
-  --button-border-radius: 15%;
-  --button-direction: column;
-
-  @media (min-width: 1024px) {
-    --button-icon-size: 2rem;
-    --button-width: 5rem;
-    --button-height: 5rem;
-  }
-
-  .button--label {
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    overflow: hidden;
-    max-width: calc(100% - 1rem);
-  }
-}
-
 /**
  * Select menu
  */
@@ -177,14 +123,6 @@
   font-size: 0.85rem;
   opacity: 0.8;
   margin-top: 0.35rem;
-}
-
-[data-ui-button='classic_rounded'],
-[data-ui-button='modern'],
-[data-ui-button='modern_squared'] {
-  .collageSelector__option {
-    border-radius: 0.75rem;
-  }
 }
 
 /**

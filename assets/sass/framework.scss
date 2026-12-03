@@ -36,10 +36,9 @@
 @use 'vendor/photoswipe';
 
 // Themes
-@use 'themes/classic';
-@use 'themes/modern';
 @use 'themes/wedding';
 @use 'themes/kids';
+@use 'themes/sports80';
 
 // Custom CSS
 @use '../../private/sass/custom';

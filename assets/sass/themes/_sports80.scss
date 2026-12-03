@@ -1,0 +1,728 @@
+/**
+ * 80er Sport Theme
+ *
+ * Aerobic, Trainingsanzug und Arcade: Nachtlila mit Neon-Gitterboden (Retro-Horizont),
+ * drei schräge Trainingsanzug-Streifen in Türkis/Pink/Gelb, Bungee (Trikot- und
+ * Anzeigetafel-Schrift) für Überschriften und Buttons, Barlow Semi Condensed für Text.
+ * Buttons als schräge Parallelogramme, Countdown als Neon-Anzeigetafel.
+ * Gitter und Streifen sind statisches CSS (keine Animation, schont den Pi).
+ */
+@font-face {
+  font-display: swap;
+  font-family: 'Bungee';
+  font-weight: 400;
+  src: url('../fonts/sports80/Bungee-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 500;
+  src: url('../fonts/sports80/BarlowSemiCondensed-Medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 700;
+  src: url('../fonts/sports80/BarlowSemiCondensed-Bold.ttf') format('truetype');
+}
+
+// Farb-Variablen der Admin-Konfiguration überschreiben (wie bei den anderen Stilen)
+html[data-ui-theme='sports80'] {
+  --primary-color: #ff2e88;
+  --primary-light-color: #1d0d40;
+  --secondary-color: #1d0d40;
+  --highlight-color: #00e0e6;
+  --secondary-font-color: #fff;
+  --button-font-color: #fff;
+  --font-color: #fff;
+  --cheese-color: #ffd400;
+  --panel-color: #1d0d40;
+  --border-color: #00e0e6;
+  --box-color: #1d0d40;
+  --gallery-button-color: #00e0e6;
+  --background-countdown-color: #140a2e;
+  --start-text-color: #fff;
+  --event-text-color: #ffd400;
+  --countdown-font-color: #fff;
+  --buzzer-message-font-color: #fff;
+  --screensaver-text-color: #fff;
+  --font-family-event-text: 'Bungee';
+  --font-family-start-text: 'Bungee';
+
+  --gallery-background: #140a2e;
+  --gallery-color: #fff;
+  --gallery-bar-background: #140a2e;
+  --gallery-bar-color: #fff;
+  --gallery-card-color: #fff;
+  --gallery-card-background: #1d0d40;
+  --gallery-card-border-radius: 6px;
+  --gallery-card-focus-background: #2a1460;
+  --gallery-card-focus-color: #fff;
+  --gallery-title-color: #fff;
+
+  --modal-backdrop: rgba(10, 4, 26, 0.88);
+  --modal-color: #fff;
+  --modal-background: #1d0d40;
+  --modal-button-border-radius: 6px;
+  --dialog-color: #fff;
+  --dialog-background: #1d0d40;
+  --dialog-button-border-radius: 6px;
+  --overlay-background: rgba(10, 4, 26, 0.88);
+
+  --sidenav-background: rgba(10, 4, 26, 0.94);
+  --sidenav-close-border-radius: 6px;
+  --sidenav-list-item-boder-radius: 6px;
+
+  --viewer-background: #140a2e;
+  --viewer-foreground: #fff;
+  --viewer-surface: #1d0d40;
+  --viewer-accent: #ff2e88;
+  --viewer-accent-foreground: #fff;
+
+  // Hintergrund nur am html-Element: Gitter und Streifen (body::before/::after,
+  // z-index -1) liegen so über dem Hintergrund, aber unter allen Inhalten
+  background-color: #140a2e;
+  background-image: radial-gradient(ellipse 80% 45% at 50% 72%, rgba(255, 122, 26, 0.35), transparent 70%);
+  background-attachment: fixed;
+}
+
+[data-ui-theme='sports80'] {
+  --s80-bg: #140a2e;
+  --s80-bg-translucent: rgba(20, 10, 46, 0.86);
+  --s80-cyan: #00e0e6;
+  --s80-pink: #ff2e88;
+  --s80-yellow: #ffd400;
+  --s80-orange: #ff7a1a;
+  --s80-purple: #8a5cff;
+  --s80-text: #fff;
+  --s80-muted: rgba(255, 255, 255, 0.75);
+  --s80-radius: 6px;
+  --s80-display: 'Bungee', 'Barlow Semi Condensed', sans-serif;
+
+  --font-family: 'Barlow Semi Condensed', sans-serif;
+  --font-family-event-text: 'Bungee';
+  --font-family-start-text: 'Bungee';
+  --start-text-color: var(--s80-text);
+  --event-text-color: var(--s80-yellow);
+  --countdown-font-color: var(--s80-text);
+  --background-countdown-color: var(--s80-bg);
+
+  color: var(--s80-text);
+
+  body {
+    background: transparent;
+    font-family: var(--font-family);
+    font-weight: 500;
+  }
+
+  // Neon-Gitterboden am unteren Rand, perspektivisch nach hinten kippend
+  body::before {
+    content: '';
+    position: fixed;
+    left: -50%;
+    right: -50%;
+    bottom: 0;
+    height: 48vh;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 46, 136, 0.6) 2px, transparent 2px),
+      linear-gradient(90deg, rgba(0, 224, 230, 0.45) 2px, transparent 2px);
+    background-size: 70px 70px;
+    background-position: center bottom;
+    transform: perspective(320px) rotateX(62deg);
+    transform-origin: center bottom;
+    -webkit-mask-image: linear-gradient(to top, #000 20%, transparent 95%);
+    mask-image: linear-gradient(to top, #000 20%, transparent 95%);
+  }
+
+  // drei schräge Trainingsanzug-Streifen oben links
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(38vmin, 22rem);
+    aspect-ratio: 1;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      var(--s80-cyan) 0 14%,
+      transparent 14% 19%,
+      var(--s80-pink) 19% 33%,
+      transparent 33% 38%,
+      var(--s80-yellow) 38% 52%,
+      transparent 52%
+    );
+    opacity: 0.9;
+  }
+
+  // Formularelemente erben die Schrift nicht von selbst
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-family);
+  }
+
+  .stage-inner {
+    z-index: 2;
+    padding: clamp(1rem, 4vmin, 3rem);
+  }
+
+  .github-corner {
+    display: none;
+  }
+
+  .logo {
+    max-width: min(30vw, 20rem);
+    padding: clamp(0.6rem, 2vmin, 1.25rem);
+    border-radius: var(--s80-radius);
+    border: 5px solid var(--s80-cyan);
+    background: #fff;
+    box-shadow: 8px 8px 0 var(--s80-pink);
+  }
+
+  /**
+   * Startseite
+   */
+  .stage--start {
+    .stage-start__text {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .names {
+      max-width: 100%;
+    }
+
+    .names-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+
+      h1.start-text {
+        order: -1;
+        margin: 0 0 0.6rem;
+      }
+    }
+
+    // Sonnenuntergangs-Verlauf mit türkisem Versatz-Schatten, leicht schräg wie ein Sportlogo
+    .event-text {
+      margin: 0;
+      font-family: var(--s80-display);
+      font-weight: 400;
+      font-size: clamp(3rem, 13vmin, 8.5rem);
+      line-height: 1.05;
+      transform: skewX(-8deg);
+      color: var(--s80-yellow);
+      background: linear-gradient(180deg, #fff27a 0%, var(--s80-yellow) 35%, var(--s80-orange) 65%, var(--s80-pink) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0.06em 0.06em 0 var(--s80-cyan));
+
+      .fa {
+        font-size: 0.6em;
+        vertical-align: middle;
+        margin: 0 0.3em;
+        -webkit-text-fill-color: var(--s80-cyan);
+      }
+    }
+
+    .start-text {
+      margin: 0.75rem 0 0;
+      font-family: var(--s80-display);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+    }
+
+    h1.start-text {
+      font-size: clamp(1.1rem, 4.5vmin, 2.4rem);
+      color: var(--s80-cyan);
+    }
+
+    h2.start-text {
+      font-family: var(--font-family);
+      font-weight: 700;
+      font-size: clamp(1.1rem, 4vmin, 2rem);
+      color: var(--s80-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+
+    // Deko-Linien als drei Trainingsanzug-Streifen
+    .names--decoration {
+      &::before,
+      &::after {
+        content: '';
+        display: block;
+        width: min(20rem, 55%);
+        height: 0.9rem;
+        margin: 1.1rem auto;
+        background: linear-gradient(
+          var(--s80-cyan) 0 25%,
+          transparent 25% 37.5%,
+          var(--s80-pink) 37.5% 62.5%,
+          transparent 62.5% 75%,
+          var(--s80-yellow) 75%
+        );
+        transform: skewX(-20deg);
+      }
+    }
+
+    .stage-start__actions {
+      margin-bottom: clamp(0rem, 2vmin, 1.5rem);
+    }
+
+    #collageDiv {
+      border-radius: var(--s80-radius);
+      border: 3px solid var(--s80-cyan);
+      background: var(--s80-bg-translucent);
+    }
+  }
+
+  /**
+   * Countdown: Neon-Anzeigetafel, jede Zahl in einer anderen Leuchtfarbe
+   */
+  .countdown {
+    font-family: var(--s80-display);
+    pointer-events: none;
+
+    &-number {
+      --glow: var(--s80-pink);
+      display: grid;
+      place-items: center;
+      width: min(54vmin, 28rem);
+      aspect-ratio: 1.15;
+      font-size: min(30vmin, 16rem);
+      line-height: 1;
+      color: #fff;
+      border: 8px solid var(--glow);
+      border-radius: 14px;
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 7px),
+        rgba(10, 4, 26, 0.75);
+      text-shadow:
+        0 0 0.08em #fff,
+        0 0 0.25em var(--glow),
+        0 0 0.5em var(--glow);
+      box-shadow:
+        0 0 1.5rem var(--glow),
+        inset 0 0 1.5rem rgba(0, 0, 0, 0.6);
+      animation: s80-slam 1s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+
+      &[data-number='2'],
+      &[data-number='6'],
+      &[data-number='10'] {
+        --glow: var(--s80-cyan);
+      }
+
+      &[data-number='3'],
+      &[data-number='7'] {
+        --glow: var(--s80-yellow);
+      }
+
+      &[data-number='4'],
+      &[data-number='8'] {
+        --glow: var(--s80-orange);
+      }
+    }
+  }
+
+  /**
+   * Cheese ("Lächeln!"): schräg mit Tempo-Streifen
+   */
+  .cheese {
+    font-family: var(--s80-display);
+    font-size: clamp(3rem, 14vmin, 9rem);
+    color: var(--s80-yellow);
+    text-shadow:
+      0.06em 0.06em 0 var(--s80-pink),
+      0 0.25rem 2rem rgba(0, 0, 0, 0.5);
+
+    .cheese-label {
+      display: inline-block;
+      line-height: 1.1;
+      transform: skewX(-12deg);
+      animation: s80-dash 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+
+      &::before {
+        content: '';
+        display: inline-block;
+        width: 0.9em;
+        height: 0.5em;
+        margin-right: 0.25em;
+        vertical-align: middle;
+        background: repeating-linear-gradient(
+          var(--s80-cyan) 0 0.08em,
+          transparent 0.08em 0.17em
+        );
+      }
+    }
+  }
+
+  /**
+   * Galerie: Sammelkarten mit dickem Rand und Versatz-Schatten
+   */
+  .gallery {
+    font-family: var(--font-family);
+
+    &-header {
+      padding: clamp(0.5rem, 1.5vmin, 1rem) clamp(1rem, 2.5vmin, 2rem);
+      border-bottom: 4px solid var(--s80-pink);
+      box-shadow: 0 4px 0 var(--s80-cyan);
+    }
+
+    &-title h1 {
+      font-family: var(--s80-display);
+      font-size: clamp(1.75rem, 6vmin, 3.25rem);
+      font-weight: 400;
+      line-height: 1;
+      color: var(--s80-yellow);
+      transform: skewX(-8deg);
+    }
+
+    .gallery-body,
+    &.gallery--open .gallery-body {
+      padding: clamp(0.75rem, 2vmin, 1.25rem);
+    }
+  }
+
+  .gallery-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.9rem, 2.4vmin, 1.5rem);
+
+    a {
+      border-radius: var(--s80-radius);
+      border: 4px solid #fff;
+      background: #fff;
+      box-shadow: 6px 6px 0 var(--s80-pink);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 270px;
+    }
+
+    li:nth-child(even) a {
+      box-shadow: 6px 6px 0 var(--s80-cyan);
+    }
+
+    img {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      border-radius: 2px;
+    }
+
+    figcaption {
+      display: none;
+    }
+  }
+
+  /**
+   * Dialoge, Modals, Menüs
+   */
+  .modal,
+  .dialog,
+  .sidenav {
+    font-family: var(--font-family);
+
+    h1,
+    h2,
+    h3 {
+      font-family: var(--s80-display);
+      font-weight: 400;
+      color: var(--s80-yellow);
+    }
+  }
+
+  .modal-inner,
+  .dialog {
+    border: 4px solid var(--s80-cyan);
+    border-radius: var(--s80-radius);
+    box-shadow: 8px 8px 0 var(--s80-pink);
+  }
+
+  .kioskmenu__title,
+  .wifi-title {
+    font-family: var(--s80-display);
+    color: var(--s80-yellow);
+  }
+
+  /**
+   * Lade-/Aufnahmeseite
+   */
+  .stage--loader .stage-message {
+    font-family: var(--s80-display);
+    font-size: clamp(1.4rem, 5.5vmin, 3rem);
+  }
+
+  /**
+   * Ergebnisseite
+   */
+  .stage--result .buttonbar--bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: clamp(0.4rem, 1.5vmin, 0.75rem);
+    padding: clamp(0.6rem, 2vmin, 1.1rem) clamp(0.75rem, 3vmin, 2rem);
+    background: var(--s80-bg-translucent);
+    border-top: 4px solid var(--s80-pink);
+    box-shadow: 0 -4px 0 var(--s80-cyan);
+  }
+
+  .stage-code {
+    border-radius: var(--s80-radius);
+    border: 5px solid var(--s80-cyan);
+  }
+
+  .button.qrbtn {
+    display: none;
+  }
+
+  .stage-code.right--bottom {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    bottom: calc(clamp(1rem, 3.5vmin, 1.75rem) * 2 + clamp(1.25rem, 4.5vmin, 2.25rem) + clamp(0.6rem, 2vmin, 1.1rem) * 2 + 1rem);
+    width: clamp(8rem, 22vmin, 11rem);
+    padding: 0.5rem;
+  }
+}
+
+/**
+ * 80er Buttons: schräge Parallelogramme mit Bungee, Foto-Button im Sonnenuntergangs-Verlauf
+ */
+[data-ui-button='sports80'] {
+  --button-color: var(--s80-text, #fff);
+  --button-background: rgba(20, 10, 46, 0.65);
+  --button-focus-background: rgba(0, 224, 230, 0.2);
+  --button-border-width: 4px;
+  --button-border-color: var(--s80-cyan, #00e0e6);
+  --button-border-radius: 6px;
+  --button-font-size: clamp(0.8rem, 2.2vmin, 1.1rem);
+  --button-icon-size: clamp(1rem, 2.8vmin, 1.4rem);
+  --button-padding-y: clamp(0.65rem, 2vmin, 1.1rem);
+  --button-padding-x: clamp(1.1rem, 3.5vmin, 2.1rem);
+  --button-gap: 0.65rem;
+
+  .button {
+    font-family: var(--s80-display, 'Bungee', sans-serif);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    transform: skewX(-10deg);
+    box-shadow: 5px 5px 0 var(--s80-pink, #ff2e88);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+
+    // Inhalt wieder gerade stellen, nur die Form ist schräg
+    > * {
+      transform: skewX(10deg);
+    }
+
+    &:active {
+      transform: skewX(-10deg) translate(3px, 3px);
+      box-shadow: 2px 2px 0 var(--s80-pink, #ff2e88);
+    }
+
+    .button--icon {
+      color: var(--s80-yellow, #ffd400);
+    }
+  }
+
+  .stage--start .button.takePic,
+  .stage--result .button.newpic {
+    --button-color: #fff;
+    --button-background: linear-gradient(100deg, var(--s80-orange, #ff7a1a) 0%, var(--s80-pink, #ff2e88) 100%);
+    --button-focus-background: linear-gradient(100deg, #ff8f3d 0%, #ff4f9c 100%);
+    --button-border-color: #fff;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25);
+    box-shadow: 6px 6px 0 var(--s80-cyan, #00e0e6);
+
+    .button--icon {
+      color: inherit;
+    }
+
+    &:active {
+      box-shadow: 2px 2px 0 var(--s80-cyan, #00e0e6);
+    }
+  }
+
+  // Startseite: sehr große Touch-Buttons
+  .stage--start .button {
+    --button-font-size: clamp(1.3rem, 5vmin, 2.5rem);
+    --button-icon-size: clamp(1.75rem, 7vmin, 3.5rem);
+    --button-padding-y: clamp(1.3rem, 5vmin, 2.5rem);
+    --button-padding-x: clamp(2rem, 8vmin, 4.5rem);
+    --button-gap: 1.1rem;
+  }
+
+  .stage--start .buttonbar {
+    gap: clamp(1.25rem, 4vmin, 2.25rem);
+  }
+
+  .stage--start .button.takePic {
+    --button-padding-x: clamp(2.75rem, 11vmin, 6.5rem);
+  }
+
+  .stage--result .button {
+    --button-font-size: clamp(0.95rem, 3.2vmin, 1.6rem);
+    --button-icon-size: clamp(1.25rem, 4.5vmin, 2.25rem);
+    --button-padding-y: clamp(1rem, 3.5vmin, 1.75rem);
+    --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
+    --button-gap: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .gallery-actions .button {
+    --button-font-size: clamp(1rem, 3.6vmin, 1.8rem);
+    --button-icon-size: clamp(1.4rem, 5vmin, 2.5rem);
+    --button-padding-y: clamp(0.9rem, 3vmin, 1.5rem);
+    --button-padding-x: clamp(1.5rem, 5vmin, 3rem);
+    --button-gap: 0.9rem;
+  }
+
+  .stage--result .buttonbar--bottom {
+    justify-content: center;
+    gap: clamp(0.9rem, 2.8vmin, 1.75rem);
+  }
+
+  // rundes X oben rechts zurück zur Startseite (nicht schräg)
+  .stage--result .button.result-close {
+    --result-close-size: clamp(3.5rem, 11vmin, 5rem);
+    position: fixed;
+    top: clamp(0.75rem, 2.5vmin, 1.5rem);
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    z-index: 5;
+    width: var(--result-close-size);
+    height: var(--result-close-size);
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    transform: none;
+    background: var(--s80-pink, #ff2e88);
+    border: 4px solid #fff;
+    box-shadow: 4px 4px 0 var(--s80-cyan, #00e0e6);
+    color: #fff;
+    font-size: calc(var(--result-close-size) * 0.45);
+
+    > * {
+      transform: none;
+    }
+
+    .button--icon {
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .button--label {
+      display: none;
+    }
+  }
+}
+
+/**
+ * Bild-Viewer (PhotoSwipe)
+ */
+[data-ui-theme='sports80'] .pswp {
+  --s80-pswp-arrow: clamp(4.5rem, 13vmin, 6.5rem);
+
+  .pswp__bg {
+    background: #000;
+  }
+
+  .pswp__button--arrow {
+    width: var(--s80-pswp-arrow);
+    height: var(--s80-pswp-arrow);
+    margin-top: calc(var(--s80-pswp-arrow) / -2);
+    border-radius: 50%;
+    background: var(--s80-cyan, #00e0e6);
+    border: 4px solid #fff;
+    opacity: 1;
+    color: #fff;
+
+    .pswp__icn {
+      top: 50%;
+      left: 50%;
+      width: 55%;
+      height: 55%;
+      margin: 0;
+      translate: -50% -50%;
+      fill: #140a2e;
+    }
+  }
+
+  .pswp__button--arrow--prev {
+    left: clamp(0.75rem, 2.5vmin, 1.5rem);
+  }
+
+  .pswp__button--arrow--next {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+
+    .pswp__icn {
+      right: auto;
+    }
+  }
+
+  .pswp__button--qrcode {
+    display: none;
+  }
+
+  .pswp-qrcode.right--bottom {
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    bottom: clamp(0.75rem, 2.5vmin, 1.5rem);
+    width: clamp(8rem, 22vmin, 11rem);
+    padding: 0.5rem;
+    border-radius: var(--s80-radius, 6px);
+    border: 5px solid var(--s80-cyan, #00e0e6);
+  }
+
+  .pswp__button--close {
+    top: clamp(0.75rem, 2.5vmin, 1.5rem);
+    right: clamp(0.75rem, 2.5vmin, 1.5rem);
+    width: var(--s80-pswp-arrow);
+    height: var(--s80-pswp-arrow);
+    font-size: calc(var(--s80-pswp-arrow) * 0.45);
+    border-radius: 50%;
+    background: var(--s80-pink, #ff2e88) !important;
+    border: 4px solid #fff;
+    color: #fff;
+    opacity: 1;
+
+    > i {
+      z-index: auto;
+    }
+  }
+}
+
+// Countdown-Zahl knallt auf die Anzeigetafel
+@keyframes s80-slam {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) skewX(-10deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.95) skewX(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) skewX(-10deg);
+  }
+}
+
+// "Lächeln!" saust von links herein
+@keyframes s80-dash {
+  0% {
+    opacity: 0;
+    transform: translateX(-40vw) skewX(-25deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) skewX(-12deg);
+  }
+}

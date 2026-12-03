@@ -122,15 +122,3 @@
     --sidenav-list-item-background: var(--sidenav-list-item-active-background);
   }
 }
-
-[data-ui-button='classic_rounded'] {
-  --sidenav-list-item-boder-radius: var(--button-border-radius);
-}
-
-[data-ui-button='modern_squared'] {
-  --sidenav-list-item-boder-radius: 0.625rem;
-}
-
-[data-ui-button='modern'] {
-  --sidenav-list-item-boder-radius: 2rem;
-}
