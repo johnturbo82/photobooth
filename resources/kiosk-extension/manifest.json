@@ -1,15 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Fotobox Kiosk",
-  "version": "1.0",
-  "description": "Leiste mit Weg zurück zur Fotobox auf fremden Seiten (WLAN-Anmeldeseiten).",
-  "background": { "service_worker": "background.js" },
-  "host_permissions": ["http://localhost/*"],
+  "version": "1.1",
+  "description": "Leiste zurück zur Fotobox und Bildschirmtastatur auf fremden Seiten (WLAN-Anmeldeseiten).",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "host_permissions": [
+    "http://localhost/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "exclude_matches": ["http://localhost/*", "http://127.0.0.1/*"],
-      "js": ["portal-bar.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "portal-bar.js",
+        "keyboard.js"
+      ],
       "run_at": "document_idle"
     }
   ]
