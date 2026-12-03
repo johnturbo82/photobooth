@@ -1,0 +1,53 @@
+# Fotobox-Startbildschirm: Vollbild-PNG (boot/shutdown) + drei pulsierende Punkte darunter.
+# Bilder sind 1280x800 (Display der Box); bei anderer Auflösung wird seitenverhältnistreu skaliert.
+
+Window.SetBackgroundTopColor(0.078, 0.078, 0.078);
+Window.SetBackgroundBottomColor(0.078, 0.078, 0.078);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot")
+    bg = Image("shutdown.png");
+else
+    bg = Image("boot.png");
+
+scale = Math.Min(sw / bg.GetWidth(), sh / bg.GetHeight());
+iw = Math.Int(bg.GetWidth() * scale);
+ih = Math.Int(bg.GetHeight() * scale);
+ix = Math.Int((sw - iw) / 2);
+iy = Math.Int((sh - ih) / 2);
+bg_sprite = Sprite(bg.Scale(iw, ih));
+bg_sprite.SetPosition(ix, iy, 0);
+
+dot_img = Image("dot.png");
+ds = Math.Int(dot_img.GetWidth() * scale);
+dot_img = dot_img.Scale(ds, ds);
+gap = Math.Int(44 * scale);
+dy = iy + Math.Int(610 * scale) - ds / 2;
+for (i = 0; i < 3; i++) {
+    dots[i] = Sprite(dot_img);
+    dots[i].SetPosition(sw / 2 + (i - 1) * gap - ds / 2, dy, 10);
+    dots[i].SetOpacity(0.25);
+}
+
+t = 0;
+fun refresh_callback() {
+    t++;
+    # ein Durchlauf ~1,2 s bei 50 Bildern/s; jeder Punkt leuchtet nacheinander auf
+    for (i = 0; i < 3; i++) {
+        p = (t - i * 12) % 60;
+        if (p < 0) p += 60;
+        if (p < 15)
+            o = 0.25 + 0.75 * (p / 15);
+        else if (p < 30)
+            o = 1 - 0.75 * ((p - 15) / 15);
+        else
+            o = 0.25;
+        dots[i].SetOpacity(o);
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Passwort-/Meldungsabfragen gibt es auf der Box nicht; Statusmeldungen bewusst nicht anzeigen.

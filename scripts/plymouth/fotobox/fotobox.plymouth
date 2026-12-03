@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=fotobox
+Description=Fotobox Lade- und Ausschaltbildschirm
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/fotobox
+ScriptFile=/usr/share/plymouth/themes/fotobox/fotobox.script
