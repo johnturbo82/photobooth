@@ -2,7 +2,7 @@
 Description=Fotobox: Blitz jede Minute prüfen und bei Bedarf wecken
 
 [Timer]
-OnBootSec=1min
+OnBootSec=15s
 OnUnitActiveSec=1min
 AccuracySec=10s
 

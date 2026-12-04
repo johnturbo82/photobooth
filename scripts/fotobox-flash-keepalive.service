@@ -6,4 +6,6 @@ After=network-online.target
 [Service]
 Type=oneshot
 User=www-data
+RuntimeDirectory=fotobox-flash
+RuntimeDirectoryPreserve=yes
 ExecStart=/usr/local/bin/fotobox-flash-keepalive
