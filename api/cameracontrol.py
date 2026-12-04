@@ -17,6 +17,7 @@ import time
 import zmq
 import socket
 import re
+import math
 from typing import Any, List
 from argparse import Namespace
 from subprocess import Popen, PIPE
@@ -24,9 +25,39 @@ from datetime import datetime, timedelta
 
 import gphoto2 as gp
 
+try:
+    from io import BytesIO
+    from PIL import Image, ImageStat
+except ImportError:  # auto exposure of the live view needs Pillow
+    Image = None
+
 TEMP_VIDEO_FILE_APPENDIX = ".temp.mp4"
 
 log = logging.getLogger(__name__)
+
+# Live view auto exposure (--preview-auto-exposure): in M mode the camera simulates
+# the photo exposure in the live view, so fixed preview settings are too bright in
+# daylight and too dark at night. Steps from dark to bright scenes, i.e. from the
+# brightest to the darkest exposure: ISO 3200 … 100 at 1/4 s, then ISO 100 with
+# shorter shutter speeds in 1/3 stops.
+PREVIEW_AE_STEPS = [(iso, "1/4") for iso in ("3200", "1600", "800", "400", "200")] + [
+    ("100", t)
+    for t in (
+        "1/4 1/5 1/6 1/8 1/10 1/13 1/15 1/20 1/25 1/30 1/40 1/50 1/60 1/80 1/100"
+        " 1/125 1/160 1/200 1/250 1/320 1/400 1/500 1/640 1/800 1/1000 1/1250"
+        " 1/1600 1/2000 1/2500 1/3200 1/4000"
+    ).split()
+]
+# start like the former fixed preview settings (ISO 3200, 1/8 s ≈ ISO 100, 1/4 + 2 stops)
+PREVIEW_AE_START = 1
+# seconds between two brightness measurements, and after a change (the camera needs
+# a few frames until the new exposure shows)
+PREVIEW_AE_INTERVAL = 0.5
+PREVIEW_AE_SETTLE = 1.2
+# at the brightest preview step and still below this mean brightness the scene is too
+# dark for the autofocus: release without AF straight away (a failed AF run takes ~5 s,
+# moves the lens away from the last good focus and may leave the camera busy)
+PREVIEW_DARK_MEAN = 40
 
 
 class CouldNotConnectException(Exception):
@@ -115,6 +146,10 @@ class CameraControl:
         self.bsm_stopTime = None
         # RAW file of the last capture, fetched after the JPEG was handed over
         self.pending_raw = None
+        # live view auto exposure: index into PREVIEW_AE_STEPS, next measurement time
+        self.preview_ae_step = PREVIEW_AE_START
+        self.preview_ae_next = 0.0
+        self.preview_mean = None
 
         self.connect_to_camera()
         self.apply_configuration()
@@ -214,7 +249,63 @@ class CameraControl:
         Camera settings for the live view, e.g. a higher ISO so the preview
         is not black when the exposure is set up for flash photography
         """
-        self.set_configs(self.args.preview_config)
+        self.set_configs((self.args.preview_config or []) + self.preview_ae_entries())
+
+    def preview_ae_enabled(self) -> bool:
+        return bool(self.args.preview_auto_exposure) and Image is not None
+
+    def preview_ae_entries(self) -> List[str]:
+        if not self.preview_ae_enabled():
+            return []
+        iso, shutter = PREVIEW_AE_STEPS[self.preview_ae_step]
+        return ["iso=" + iso, "shutterspeed=" + shutter]
+
+    def too_dark_for_autofocus(self) -> bool:
+        return (
+            self.preview_ae_enabled()
+            and self.preview_ae_step == 0
+            and self.preview_mean is not None
+            and self.preview_mean < PREVIEW_DARK_MEAN
+        )
+
+    def preview_auto_exposure(self, jpeg: bytes):
+        """
+        Measure the brightness of a live view frame now and then and move the
+        preview ISO/shutter speed towards --preview-auto-exposure (mean 0–255,
+        before --preview-filter)
+        """
+        now = time.monotonic()
+        if now < self.preview_ae_next:
+            return
+        self.preview_ae_next = now + PREVIEW_AE_INTERVAL
+        try:
+            img = Image.open(BytesIO(jpeg))
+            img.draft("L", (img.width // 8, img.height // 8))
+            mean = ImageStat.Stat(img.convert("L")).mean[0]
+        except Exception as e:
+            log.debug("Preview brightness not measurable: %s" % e)
+            return
+        self.preview_mean = mean
+        target = self.args.preview_auto_exposure
+        error = math.log2(target / max(mean, 1.0))
+        if abs(error) < 0.4:
+            return
+        steps = round(error * 3)  # PREVIEW_AE_STEPS are mostly 1/3 stops
+        if mean > 235:
+            steps = -6  # blown out: the measurement says little, go down fast
+        steps = max(-6, min(6, steps))
+        # brighter exposure = lower index
+        step = max(0, min(len(PREVIEW_AE_STEPS) - 1, self.preview_ae_step - steps))
+        if step == self.preview_ae_step:
+            return
+        log.warning(
+            "Preview brightness %.0f (target %d): ISO %s, %s"
+            % (mean, target, *PREVIEW_AE_STEPS[step])
+        )
+        self.preview_ae_step = step
+        self.preview_mean = None  # unknown until the next measurement
+        self.set_configs(self.preview_ae_entries())
+        self.preview_ae_next = time.monotonic() + PREVIEW_AE_SETTLE
 
     def capture_image(self, path: str):
         """
@@ -237,7 +328,22 @@ class CameraControl:
             log.error(e)
 
         log.info("Capturing image")
-        file_path = self.camera.capture(gp.GP_CAPTURE_IMAGE)
+        if self.too_dark_for_autofocus():
+            log.warning(
+                "Live view brightness %.0f: too dark for autofocus" % self.preview_mean
+            )
+            file_path = self.release_without_autofocus()
+            return self._download_capture(file_path, path)
+        try:
+            file_path = self.camera.capture(gp.GP_CAPTURE_IMAGE)
+        except gp.GPhoto2Error as e:
+            # usually the autofocus found nothing (dark, no contrast) and the
+            # camera refuses to release in One Shot mode: release without AF
+            log.warning("Capture failed (%s), releasing without autofocus" % e)
+            file_path = self.release_without_autofocus()
+        self._download_capture(file_path, path)
+
+    def _download_capture(self, file_path, path: str):
         self.camera.wait_for_event(1000)
         log.info("Camera file path: {0}/{1}".format(file_path.folder, file_path.name))
         file_jpg = str(file_path.name).replace(".CR2", ".JPG")
@@ -247,6 +353,41 @@ class CameraControl:
         )
         camera_file.save(path)
         self.remember_raw(file_path, path)
+
+    def set_remote_release(self, value: str):
+        config = self.camera.get_config()
+        config.get_child_by_name("eosremoterelease").set_value(value)
+        self.camera.set_config(config)
+
+    def release_shutter_button(self):
+        """
+        Let go of the remote shutter button completely: full AND half press.
+        A half press left behind (e.g. by a failed autofocus capture) keeps the
+        camera busy ("I/O in progress") until it is released.
+        """
+        for value in ("Release Full", "Release Half"):
+            try:
+                self.set_remote_release(value)
+            except gp.GPhoto2Error:
+                pass
+
+    def release_without_autofocus(self, timeout: float = 10.0):
+        """
+        Canon EOS: press the shutter fully without autofocus ("Press Full MF")
+        and wait for the new file. Raises gp.GPhoto2Error if no file arrives.
+        """
+        self.release_shutter_button()
+        try:
+            self.set_remote_release("Press Full MF")
+        finally:
+            self.release_shutter_button()
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            event_type, data = self.camera.wait_for_event(500)
+            if event_type == gp.GP_EVENT_FILE_ADDED:
+                log.warning("Released without autofocus")
+                return data
+        raise gp.GPhoto2Error(gp.GP_ERROR_TIMEOUT)
 
     def remember_raw(self, file_path, path: str):
         """
@@ -593,6 +734,8 @@ class CameraControl:
                         capture = self.camera.capture_preview()
                         img_bytes = memoryview(capture.get_data_and_size()).tobytes()
                         self.ffmpeg.stdin.write(img_bytes)
+                        if self.preview_ae_enabled():
+                            self.preview_auto_exposure(img_bytes)
                     else:
                         time.sleep(0.1)
                 except gp.GPhoto2Error:
@@ -745,6 +888,17 @@ def main():
         help="RAW + JPEG: also fetch the camera's CR2 into this folder as <jpeg name>.CR2",
     )
     parser.add_argument(
+        "--preview-auto-exposure",
+        type=int,
+        default=0,
+        dest="preview_auto_exposure",
+        help=(
+            "target mean brightness (1-255) of the live view: adjusts ISO and"
+            " shutter speed of the preview automatically (service only, needs Pillow)."
+            " Overrides iso/shutterspeed from --preview-config."
+        ),
+    )
+    parser.add_argument(
         "--preview-filter",
         type=str,
         dest="preview_filter",
@@ -856,7 +1010,7 @@ def main():
 
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.DEBUG if args.debug else logging.ERROR)
+    logging.basicConfig(level=logging.DEBUG if args.debug else logging.WARNING)
     if args.forceRecreateCam:
         log.info("Recreate virtual camera")
         recreate_virtual_camera(video_nr=9)

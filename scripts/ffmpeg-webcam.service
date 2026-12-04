@@ -11,13 +11,16 @@ Restart=on-failure
 Environment=LD_LIBRARY_PATH=/usr/local/lib
 WorkingDirectory=/var/www/html/api
 # Live View der 500D simuliert die Belichtung: mit den Blitz-Werten (M 1/125 f5.6 ISO 400)
-# wäre die Vorschau schwarz. Vorschau daher hell, vor jedem Foto die Blitz-Werte setzen.
+# wäre die Vorschau schwarz. Für die Vorschau regelt cameracontrol.py ISO/Verschlusszeit
+# selbst nach der gemessenen Bildhelligkeit (--preview-auto-exposure, Ziel-Mittelwert vor
+# dem Gamma-Filter), vor jedem Foto werden die Blitz-Werte gesetzt. Findet der Autofokus
+# im Dunkeln nichts, löst cameracontrol.py ohne AF aus.
 # capturetarget hier statt im Aufnahmebefehl: der laufende Dienst übernimmt --set-config aus
 # take_picture nicht, sonst landen die Fotos nur im Kamera-RAM statt auf der Speicherkarte.
 # Bildformat (L / cL / RAW + L) wählt das Kiosk-Menü → /var/lib/fotobox/capture.conf;
 # bei RAW + L landet die CR2 zusätzlich in /var/lib/fotobox/raw/ (Upload: fotobox-upload).
 ExecStart=/usr/bin/python3 /var/www/html/api/cameracontrol.py --forceRecreateCam \
-    --preview-config iso=3200 --preview-config shutterspeed=1/8 --preview-config aperture=4.5 \
+    --preview-config aperture=4.5 --preview-auto-exposure 100 \
     --capture-config iso=400 --capture-config shutterspeed=1/125 --capture-config aperture=5.6 \
     --capture-config "capturetarget=Memory card" --capture-config-file /var/lib/fotobox/capture.conf \
     --raw-dir /var/lib/fotobox/raw \
